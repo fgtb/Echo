@@ -1,16 +1,29 @@
 Use "os".
 Use "../retained_text".
+Use "../transport/local_socket".
 # Echo owns its original history independently of prompts, summaries and caches.
 # SQLite constants below are protocol result codes, not application limits.
 Use "sql".
 Use "string".
 
-external define sqlite3_extended_errcode with database as Int returning Int
 external define sqlite3_sql with statement as Int returning Int
+
+To archive_sqlite3_extended_errcode with database (Number) returning Number.
+Let library be ep_dlopen("/usr/lib/libsqlite3.dylib").
+If library is 0, give back -1.
+Let fn be ep_dlsym(library, "sqlite3_extended_errcode").
+If fn is 0.
+Let closed be ep_dlclose(library).
+Give back -1.
+Done.
+Let code be socket_signed_result(ep_dlcall1(fn, database)).
+Let closed be ep_dlclose(library).
+Give back code.
+Done.
 
 # Report the failed operation without exposing archived message contents.
 To archive_failure_detail with database (Number) and operation (Text) returning Number.
-Let code be sqlite3_extended_errcode(database).
+Let code be archive_sqlite3_extended_errcode(database).
 Say "Archive failure at " joined with operation.
 Say code.
 Give back code.
@@ -23,7 +36,7 @@ If statement is 0.
 Say "Archive could not prepare its database operation.".
 If ptr_to_str(get_env("ECHO_ARCHIVE_DIAGNOSTICS")) is "1".
 Say "Archive statement SHA256: " joined with ep_sha256(query).
-Say sqlite3_extended_errcode(database).
+Say archive_sqlite3_extended_errcode(database).
 Done.
 Done.
 Give back statement.

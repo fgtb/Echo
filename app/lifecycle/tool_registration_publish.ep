@@ -19,9 +19,17 @@ If not (archive_list_text(built, 2) is root_path joined with "/tool").
 Give back history_status("artifact-stage-mismatch").
 Done.
 Let library be ep_dlopen("/usr/lib/libSystem.B.dylib").
-If ep_dlcall0(ep_dlsym(library, "geteuid")) is not 0.
+If library is 0, give back history_status("protected-worker-required").
+Let geteuid_fn be ep_dlsym(library, "geteuid").
+Let fchmod_fn be ep_dlsym(library, "fchmod").
+Let fsync_fn be ep_dlsym(library, "fsync").
+If geteuid_fn is 0 or ep_dlcall0(geteuid_fn) is not 0.
 Let released be ep_dlclose(library).
 Give back history_status("protected-worker-required").
+Done.
+If fchmod_fn is 0 or fsync_fn is 0.
+Let released be ep_dlclose(library).
+Give back history_status("tool-seal-failed").
 Done.
 Let root be protected_path_open(library, root_path, 1).
 If root is less than 0.
@@ -30,7 +38,7 @@ Give back history_status("unprotected-tool-stage").
 Done.
 Let receipt be archive_list_text(built, 4).
 Let stored be controller_bundle_receipt(library, root, root_path, "qualification.json", receipt).
-Let changed be ep_dlcall2(ep_dlsym(library, "fchmod"), root, 493).
+Let changed be ep_dlcall2(fchmod_fn, root, 493).
 For each name in ["tool.ep", "tool", "qualification.json"].
 Let path be root_path joined with ("/" joined with ptr_to_str(name)).
 Let file be protected_path_open(library, path, 0).
@@ -38,11 +46,11 @@ If file is less than 0, change stored to 1.
 Otherwise.
 Let mode be 420.
 If ptr_to_str(name) is "tool", change mode to 493.
-Increase changed by ep_dlcall2(ep_dlsym(library, "fchmod"), file, mode).
+Increase changed by ep_dlcall2(fchmod_fn, file, mode).
 Let closed be net_close(file).
 Done.
 Done.
-Let flushed be ep_dlcall1(ep_dlsym(library, "fsync"), root).
+Let flushed be ep_dlcall1(fsync_fn, root).
 Let closed be net_close(root).
 Let released be ep_dlclose(library).
 If stored is not 0 or changed is not 0 or flushed is not 0.
@@ -109,6 +117,12 @@ Done.
 Let stage be identity joined with "-candidate.json".
 Let recovery be identity joined with "-recovery.json".
 Let library be ep_dlopen("/usr/lib/libSystem.B.dylib").
+If library is 0, give back history_status("registry-directory-unavailable").
+Let fchmod_fn be ep_dlsym(library, "fchmod").
+If fchmod_fn is 0.
+Let released be ep_dlclose(library).
+Give back history_status("registry-stage-conflict").
+Done.
 Let root be protected_path_open(library, parent, 1).
 If root is less than 0.
 Let released be ep_dlclose(library).
@@ -120,7 +134,7 @@ For each name in [stage, recovery].
 Let file be protected_path_open(library, parent joined with ("/" joined with ptr_to_str(name)), 0).
 If file is less than 0, change stored to 1.
 Otherwise.
-Increase stored by ep_dlcall2(ep_dlsym(library, "fchmod"), file, 420).
+Increase stored by ep_dlcall2(fchmod_fn, file, 420).
 Let closed be net_close(file).
 Done.
 Done.

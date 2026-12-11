@@ -2,6 +2,7 @@ Use "providers/native_python".
 Use "providers/json_access".
 Use "providers/archived_stream".
 Use "fs".
+Use "retained_text".
 
 # One-shot native helper; all interpreter-owned objects live until process exit.
 # Invoke the pinned upstream server method, including its tools, reasoning tail
@@ -62,13 +63,13 @@ Let tokenize be native_python_attribute(library, generator, "_tokenize").
 Let count_args be [receiver, tokenizer, request, args].
 Let result be native_python_call(library, tokenize, count_args, 0).
 If result is 0.
-Let printer be ep_dlsym(library, "PyErr_Print").
+Let printer be echo_dlsym(library, "PyErr_Print").
 Let ignored be ep_dlcall0(printer).
 Give back 5.
 Done.
-Let get_item be ep_dlsym(library, "PyTuple_GetItem").
+Let get_item be echo_dlsym(library, "PyTuple_GetItem").
 Let prompt be ep_dlcall2(get_item, result, 0).
-Let length be ep_dlsym(library, "PyObject_Length").
+Let length be echo_dlsym(library, "PyObject_Length").
 If prompt is 0, give back 6.
 Let count be ep_dlcall1(length, prompt).
 If count is less than 0, give back 6.

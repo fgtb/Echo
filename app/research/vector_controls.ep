@@ -1,5 +1,6 @@
 Use "intervention".
 Use "../providers/json_access".
+Use "../retained_text".
 
 # Accept JSON-number spelling only; preserve signed strengths without a chosen
 # application ceiling. Reject nonfinite float32 conversion and trailing data.
@@ -9,9 +10,9 @@ If parsed is 0 or not (provider_kind(parsed, 0) is "number"), give back 0.
 Let pointer be research_ffi_type(ffi, "pointer").
 Let ending be [0].
 Let arguments be [str_to_ptr(text), get_list_data_ptr(ending)].
-Let error_pointer be ep_dlcall0(ep_dlsym(system, "__error")).
+Let error_pointer be ep_dlcall0(echo_dlsym(system, "__error")).
 Let ignored be research_native_write(system, error_pointer, 0, 4).
-Let result be research_ffi_invoke(ffi, ep_dlsym(system, "strtof"), research_ffi_type(ffi, "float"), [pointer, pointer], [get_list_data_ptr(arguments), get_list_data_ptr(arguments) + 8]).
+Let result be research_ffi_invoke(ffi, echo_dlsym(system, "strtof"), research_ffi_type(ffi, "float"), [pointer, pointer], [get_list_data_ptr(arguments), get_list_data_ptr(arguments) + 8]).
 If socket_errno(system) is not 0 or result is 0 or the first item of ending is not str_to_ptr(text) + string_length(text).
 Give back 0.
 Done.
@@ -26,19 +27,19 @@ Done.
 To research_memory_digest with system (Number), pointer (Number), and bytes (Number) returning Text.
 Let context be research_native_words(13).
 Let output be research_native_words(4).
-If ep_dlcall1(ep_dlsym(system, "CC_SHA256_Init"), get_list_data_ptr(context)) is not 1.
+If ep_dlcall1(echo_dlsym(system, "CC_SHA256_Init"), get_list_data_ptr(context)) is not 1.
 Give back "".
 Done.
 Let offset be 0.
 Repeat while offset is less than bytes.
 Let count be bytes - offset.
 If count is greater than 65536, change count to 65536.
-If ep_dlcall3(ep_dlsym(system, "CC_SHA256_Update"), get_list_data_ptr(context), pointer + offset, count) is not 1.
+If ep_dlcall3(echo_dlsym(system, "CC_SHA256_Update"), get_list_data_ptr(context), pointer + offset, count) is not 1.
 Give back "".
 Done.
 Increase offset by count.
 Done.
-If ep_dlcall2(ep_dlsym(system, "CC_SHA256_Final"), get_list_data_ptr(output), get_list_data_ptr(context)) is not 1.
+If ep_dlcall2(echo_dlsym(system, "CC_SHA256_Final"), get_list_data_ptr(output), get_list_data_ptr(context)) is not 1.
 Give back "".
 Done.
 Let hex be "0123456789abcdef".
@@ -46,7 +47,7 @@ Let digest be "".
 Let index be 0.
 Let value be [0].
 Repeat while index is less than 32.
-Let copied be ep_dlcall3(ep_dlsym(system, "memcpy"), get_list_data_ptr(value), get_list_data_ptr(output) + index, 1).
+Let copied be ep_dlcall3(echo_dlsym(system, "memcpy"), get_list_data_ptr(value), get_list_data_ptr(output) + index, 1).
 Let byte be the first item of value.
 Change digest to digest joined with ptr_to_str(substring(hex, byte / 16, 1)).
 Change digest to digest joined with ptr_to_str(substring(hex, byte % 16, 1)).
@@ -62,34 +63,34 @@ If string_length(expected) is not 64, give back 0.
 Let descriptor be native_open_mode(system, path, 553648132, 0).
 If descriptor is less than 0, give back 0.
 Let info be research_native_words(18).
-Let valid be ep_dlcall2(ep_dlsym(system, "fstat"), descriptor, get_list_data_ptr(info)).
+Let valid be ep_dlcall2(echo_dlsym(system, "fstat"), descriptor, get_list_data_ptr(info)).
 Let mode be the first item of info / 4294967296 % 65536.
 If valid is not 0 or mode / 4096 is not 8.
 Let closed be net_close(descriptor).
 Give back 0.
 Done.
-Let bytes be ep_dlcall3(ep_dlsym(system, "lseek"), descriptor, 0, 2).
-If bytes is less than 4 or bytes % 4 is not 0 or ep_dlcall3(ep_dlsym(system, "lseek"), descriptor, 0, 0) is not 0.
+Let bytes be ep_dlcall3(echo_dlsym(system, "lseek"), descriptor, 0, 2).
+If bytes is less than 4 or bytes % 4 is not 0 or ep_dlcall3(echo_dlsym(system, "lseek"), descriptor, 0, 0) is not 0.
 Let closed be net_close(descriptor).
 Give back 0.
 Done.
-Let storage be ep_dlcall1(ep_dlsym(system, "malloc"), bytes).
+Let storage be ep_dlcall1(echo_dlsym(system, "malloc"), bytes).
 If storage is 0.
 Let closed be net_close(descriptor).
 Give back 0.
 Done.
 Let offset be 0.
 Repeat while offset is less than bytes.
-Let received be ep_dlcall3(ep_dlsym(system, "read"), descriptor, storage + offset, bytes - offset).
+Let received be ep_dlcall3(echo_dlsym(system, "read"), descriptor, storage + offset, bytes - offset).
 If received is less than 0 and socket_errno(system) is 4, skip.
 If received is less than 1 or received is greater than bytes - offset, stop.
 Increase offset by received.
 Done.
 Let extra be [0].
-Let remaining be ep_dlcall3(ep_dlsym(system, "read"), descriptor, get_list_data_ptr(extra), 1).
+Let remaining be ep_dlcall3(echo_dlsym(system, "read"), descriptor, get_list_data_ptr(extra), 1).
 Let closed be net_close(descriptor).
 If offset is not bytes or remaining is not 0 or closed is not 0 or research_f32_finite(system, storage, bytes / 4) is not 1 or not (research_memory_digest(system, storage, bytes) is expected).
-Let ignored be ep_dlcall1(ep_dlsym(system, "free"), storage).
+Let ignored be ep_dlcall1(echo_dlsym(system, "free"), storage).
 Give back 0.
 Done.
 Give back [echo_any(storage), echo_any(bytes), echo_any(expected)].

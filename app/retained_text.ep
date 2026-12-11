@@ -1,3 +1,18 @@
+external define ep_exit with code as Int returning Int.
+
+To echo_dlsym with library (Number) and symbol (Text) returning Number.
+If library is 0.
+Let exited be ep_exit(127).
+Give back 0.
+Done.
+Let fn_ptr be ep_dlsym(library, symbol).
+If fn_ptr is 0.
+Let exited be ep_exit(127).
+Give back 0.
+Done.
+Give back fn_ptr.
+Done.
+
 To echo_any with value (Any) returning Any, give back value.
 To echo_list with value (Any) returning List, give back value.
 To echo_list_copy with source (Any) returning List.

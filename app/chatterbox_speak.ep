@@ -5,11 +5,12 @@ Use "providers/python_scope".
 Use "workspace/directories".
 Use "fs".
 Use "media/speech_chunks".
+Use "retained_text".
 
 To nano_job with library (Number), synthesize (Number), sample_rate (Number), and write_audio (Number) returning Number.
 Let scope be an empty list.
 Let status be nano_chunks_job(scope, library, synthesize, sample_rate, write_audio).
-If status is not 0, let printed be ep_dlcall0(ep_dlsym(library, "PyErr_Print")).
+If status is not 0, let printed be ep_dlcall0(echo_dlsym(library, "PyErr_Print")).
 Let released be python_scope_close(scope, library).
 Give back status.
 Done.
@@ -39,14 +40,14 @@ Done.
 Done.
 Let count be the length of chunks.
 If count is 0, give back 5.
-Let arrays be ep_dlcall1(ep_dlsym(library, "PyTuple_New"), count).
+Let arrays be ep_dlcall1(echo_dlsym(library, "PyTuple_New"), count).
 If arrays is 0, give back 5.
 Let tracked be append_list(scope, arrays).
 Let index be 0.
 Repeat while index is less than count.
 Let audio be the item index of chunks.
-Let held be ep_dlcall1(ep_dlsym(library, "Py_IncRef"), audio).
-Let stored be ep_dlcall3(ep_dlsym(library, "PyTuple_SetItem"), arrays, index, audio).
+Let held be ep_dlcall1(echo_dlsym(library, "Py_IncRef"), audio).
+Let stored be ep_dlcall3(echo_dlsym(library, "PyTuple_SetItem"), arrays, index, audio).
 If stored is not 0, give back 5.
 Increase index by 1.
 Done.
@@ -70,9 +71,9 @@ Done.
 To start returning Number.
 If get_argument_count() is not 4 and get_argument_count() is not 5, give back 1.
 Let system be ep_dlopen("/usr/lib/libSystem.B.dylib").
-Let setenv be ep_dlsym(system, "setenv").
+Let setenv be echo_dlsym(system, "setenv").
 Let utf8 be ep_dlcall3(setenv, str_to_ptr("LC_ALL"), str_to_ptr("en_US.UTF-8"), 1).
-Let locale be ep_dlcall2(ep_dlsym(system, "setlocale"), 0, str_to_ptr("en_US.UTF-8")).
+Let locale be ep_dlcall2(echo_dlsym(system, "setlocale"), 0, str_to_ptr("en_US.UTF-8")).
 Let library be native_python_open(get_argument(1), get_argument(2)).
 If library is 0, give back 2.
 Let torch be native_python_import(library, "torch").
@@ -85,14 +86,14 @@ Let load be native_python_attribute(library, model_class, "from_pretrained").
 Let options be native_python_json(library, "{\"device\":\"cpu\",\"nano\":true}").
 Let model be native_python_call(library, load, an empty list, options).
 If model is 0.
-Let printed be ep_dlcall0(ep_dlsym(library, "PyErr_Print")).
+Let printed be ep_dlcall0(echo_dlsym(library, "PyErr_Print")).
 Give back 3.
 Done.
 Let prepare be native_python_attribute(library, model, "prepare_conditionals").
 Let reference be native_python_string(library, get_argument(3)).
 Let prepared be native_python_call(library, prepare, [reference], 0).
 If prepared is 0.
-Let printed be ep_dlcall0(ep_dlsym(library, "PyErr_Print")).
+Let printed be ep_dlcall0(echo_dlsym(library, "PyErr_Print")).
 Give back 4.
 Done.
 Let synthesize be native_python_attribute(library, model, "generate").
@@ -104,11 +105,11 @@ Give back nano_job(library, synthesize, sample_rate, write_audio).
 Done.
 Let root be workspace_root_open(system, get_argument(4)).
 If root is less than 0, give back 13.
-Let change_directory be ep_dlsym(system, "fchdir").
+Let change_directory be echo_dlsym(system, "fchdir").
 Let sys be native_python_import(library, "sys").
 Let stdin be native_python_attribute(library, sys, "stdin").
 Let readline be native_python_attribute(library, stdin, "readline").
-Let flush_output be ep_dlsym(system, "fflush").
+Let flush_output be echo_dlsym(system, "fflush").
 Say "tts_resident_ready".
 Let flushed be ep_dlcall1(flush_output, 0).
 Repeat while 1 is 1.

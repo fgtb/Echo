@@ -72,6 +72,9 @@ If not (archive_list_text(proposal, 0) is "found") or run_authority_allows(datab
 Give back "review-proposal-or-authority-missing".
 Done.
 Let library be ep_dlopen("/usr/lib/libSystem.B.dylib").
+If library is 0.
+Give back "review-library-unavailable".
+Done.
 Let owner be "controller-review:" joined with run.
 Let descriptor be compaction_lock_acquire(database, owner, library).
 If descriptor is less than 0.

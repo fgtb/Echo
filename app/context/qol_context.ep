@@ -7,6 +7,45 @@ Use "runtime_binding".
 Use "../memory/private_bridge".
 Use "../security/terms_state".
 Use "../tools/embodiment_tools".
+Use "../workspace/native_process".
+Use "../workspace/directories".
+Use "../transport/native_open".
+Use "../retained_text".
+
+# Best-effort notice refresh via direct argv (never shell/system(3)) with bounded wait.
+To qol_refresh_notices returning Number.
+If not file_exists("/Library/PrivilegedHelperTools/local.echo.admin").
+Give back 0.
+Done.
+Let library be ep_dlopen("/usr/lib/libSystem.B.dylib").
+If library is 0, give back 0.
+Let root_fd be workspace_root_open(library, "/").
+Let null_fd be native_open_mode(library, "/dev/null", 2, 0).
+If root_fd is less than 0 or null_fd is less than 0.
+If root_fd is at least 0, let cl_r be net_close(root_fd).
+If null_fd is at least 0, let cl_n be net_close(null_fd).
+Let cl_l be ep_dlclose(library).
+Give back 0.
+Done.
+Let args be ["-n", "/Library/PrivilegedHelperTools/local.echo.admin", "notice-refresh"].
+Let env be ["PATH=/usr/bin:/bin"].
+Let proc be workspace_process_start("/usr/bin/sudo", args, env, root_fd, null_fd, null_fd).
+If proc is not 0.
+Let waited be 0.
+Let st be workspace_process_poll(proc).
+Repeat while st is 0 and waited is less than 1500.
+Let sl be sleep_ms(25).
+Increase waited by 25.
+Change st to workspace_process_poll(proc).
+Done.
+If st is 0, let ab be workspace_process_abort(proc).
+Let cl_p be workspace_process_close(proc).
+Done.
+Let cl1 be net_close(null_fd).
+Let cl2 be net_close(root_fd).
+Let cl3 be ep_dlclose(library).
+Give back 0.
+Done.
 
 To qol_utf8_prefix with text (Text) and limit (Number) returning Text.
 If limit is at most 0 or string_length(text) is at most limit, give back text.
@@ -393,10 +432,7 @@ Let recalled be history_collect_one(checkpoint_prepare(database, "SELECT event,C
 If notices_enabled and refresh_enabled.
 Let already be history_collect_one(checkpoint_prepare(database, "SELECT event FROM echo_events WHERE session=?1 AND kind='qol_context_snapshot' AND json_extract(payload,'$.run_id')=?2 LIMIT 1;", [session, run])).
 If archive_list_text(already, 0) is "end".
-Let library be ep_dlopen("/usr/lib/libSystem.B.dylib").
-Let launch be ep_dlsym(library, "system").
-Let refreshed be ep_dlcall1(launch, str_to_ptr("/usr/bin/sudo -n /Library/PrivilegedHelperTools/local.echo.admin notice-refresh >/dev/null 2>&1")).
-Let released be ep_dlclose(library).
+Let refreshed be qol_refresh_notices().
 Done.
 Done.
 Let raw_notices be "".

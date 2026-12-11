@@ -2,6 +2,7 @@ Use "local_socket".
 Use "select".
 
 To socket_errno with library (Number) returning Number.
+If library is 0, give back -1.
 Let location_function be ep_dlsym(library, "__error").
 Let copy_function be ep_dlsym(library, "memcpy").
 If location_function is 0 or copy_function is 0, give back -1.
@@ -14,6 +15,7 @@ Done.
 # The request owner closes the write end to cancel, waking poll immediately.
 # No periodic timeout or wall-clock lifetime limit is needed.
 To socket_cancellation_create with library (Number) returning List.
+If library is 0, give back 0.
 Let pipe_function be ep_dlsym(library, "pipe").
 If pipe_function is 0, give back 0.
 Let packed be an empty list.
@@ -47,6 +49,7 @@ Done.
 
 # Result: -1 failure, 0 cancelled, 1 requested event or terminal state ready.
 To socket_wait_event with library (Number), descriptor (Number), cancellation_reader (Number), and event (Number) returning Number.
+If library is 0, give back -1.
 Let poll_function be ep_dlsym(library, "poll").
 If poll_function is 0 or descriptor is less than 0 or event is not 1 and event is not 4.
 Give back -1.
@@ -92,6 +95,7 @@ Done.
 # buffer with socket_release_buffer after parsing or persisting it.
 # A chunk is sized from SO_RCVBUF, not an application-wide message ceiling.
 To socket_read_chunk with library (Number), descriptor (Number), and cancellation_reader (Number) returning List.
+If library is 0, give back socket_read_result("error", 0, 0).
 Let option_function be ep_dlsym(library, "getsockopt").
 Let allocate_function be ep_dlsym(library, "malloc").
 Let release_function be ep_dlsym(library, "free").
@@ -129,6 +133,7 @@ Give back socket_read_result("error", 0, 0).
 Done.
 
 To socket_release_buffer with library (Number) and buffer (Number) returning Number.
+If library is 0, give back 1.
 Let release_function be ep_dlsym(library, "free").
 If release_function is 0, give back 1.
 If buffer is not 0, let released be ep_dlcall1(release_function, buffer).

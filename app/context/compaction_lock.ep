@@ -6,6 +6,7 @@ Use "../agent/control".
 # expiry that could grant ownership while an earlier worker is still running.
 # Lock files must not be deleted during normal operation (inode identity matters).
 To compaction_lock_acquire with database (Number), session (Text), and library (Number) returning Number.
+If library is 0, give back -1.
 Let statement be archive_prepare(database, "SELECT file FROM pragma_database_list WHERE name='main';").
 If statement is 0, give back -1.
 If ep_sqlite3_step(statement) is not 100.

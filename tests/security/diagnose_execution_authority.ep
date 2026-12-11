@@ -35,7 +35,7 @@ Let second be receive from completed.
 If first + second is greater than 0, give back 2.
 Let database be archive_open(get_argument(1)).
 Let authority be workspace_execution_request(database, get_argument(2), get_argument(3)).
-Let code be sqlite3_extended_errcode(database).
+Let code be archive_sqlite3_extended_errcode(database).
 Let library be ep_dlopen("/usr/lib/libsqlite3.dylib").
 Let diagnostic be ptr_to_str(ep_dlcall1(ep_dlsym(library, "sqlite3_errmsg"), database)) joined with "".
 Say archive_list_text(authority, 0).

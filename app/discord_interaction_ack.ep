@@ -1,6 +1,7 @@
 Use "discord/interaction_ack".
 Use "archive/runtime_lock".
 Use "string".
+Use "retained_text".
 
 # Dedicated acknowledgement process. Arguments: curl library, bot token file,
 # journal, private response spool, stop file, bot ID. Speech, traces and model
@@ -34,7 +35,7 @@ Let added be append_list(waits, idle).
 Let receipts be channel.
 Let refill be channel.
 Let completed be channel.
-Let connection be ep_dlcall0(ep_dlsym(transport, "curl_easy_init")).
+Let connection be ep_dlcall0(echo_dlsym(transport, "curl_easy_init")).
 If connection is 0, give back 7.
 Let warmed be discord_interaction_transport_warm(get_argument(1), token, connection, 2000).
 Let next_warm be ep_time_now_ms() + 1000.
@@ -58,7 +59,7 @@ If warmed, change next_warm to ep_time_now_ms() + 60000.
 Done.
 Let waited be select(waits, 100).
 Done.
-Let cleaned be ep_dlcall1(ep_dlsym(transport, "curl_easy_cleanup"), connection).
+Let cleaned be ep_dlcall1(echo_dlsym(transport, "curl_easy_cleanup"), connection).
 Let closed be net_close(descriptor).
 Change closed to sql_close(journal).
 Change closed to ep_dlclose(transport).

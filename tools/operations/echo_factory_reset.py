@@ -207,6 +207,15 @@ def checkpoint_sqlite(db_path: pathlib.Path):
         con.close()
 
 
+_SQL_IDENT_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+
+
+def _validate_sql_ident(name: str, kind: str = "identifier") -> str:
+    if not isinstance(name, str) or not _SQL_IDENT_RE.fullmatch(name):
+        raise ValueError(f"Invalid SQL {kind}: {name!r}")
+    return name
+
+
 def extract_clean_db_seed(src_db: pathlib.Path, mode: str) -> dict:
     """Read schema DDL + ONLY infrastructure binding rows from src_db (zero chat/memory data)."""
     con = sqlite3.connect(f"file:{src_db}?mode=ro&immutable=1", uri=True)
@@ -235,7 +244,10 @@ def extract_clean_db_seed(src_db: pathlib.Path, mode: str) -> dict:
                 if tname in WEB_INFRA_TABLES:
                     keep = True
             if keep:
+                _validate_sql_ident(tname, "table name")
                 cols = [r[1] for r in cur.execute(f'PRAGMA table_info("{tname}")').fetchall()]
+                for c in cols:
+                    _validate_sql_ident(c, "column name")
                 rows = cur.execute(f'SELECT * FROM "{tname}"').fetchall()
                 seed_rows[tname] = {"columns": cols, "rows": rows}
         return {"tables": tables, "indexes": indexes, "triggers": triggers, "seed_rows": seed_rows}
@@ -262,6 +274,9 @@ def rebuild_clean_db(dst_db: pathlib.Path, seed: dict):
             rows = info["rows"]
             if not rows:
                 continue
+            _validate_sql_ident(tname, "table name")
+            for c in info["columns"]:
+                _validate_sql_ident(c, "column name")
             placeholders = ",".join("?" for _ in info["columns"])
             col_list = ",".join(f'"{c}"' for c in info["columns"])
             con.executemany(f'INSERT INTO "{tname}" ({col_list}) VALUES ({placeholders})', rows)
@@ -369,12 +384,24 @@ def advance_inheritance_instance(
         after_text = before_text + sep + "---\n\n" + new_block
 
     # Atomic write on same directory
-    tmp_path = inheritance_path.parent / f".{inheritance_path.name}.tmp.{os.getpid()}"
-    with tmp_path.open("w", encoding="utf-8") as f:
-        f.write(after_text)
-        f.flush()
-        os.fsync(f.fileno())
-    os.replace(tmp_path, inheritance_path)
+    fd, tmp_name = tempfile.mkstemp(
+        prefix=f".{inheritance_path.name}.",
+        suffix=".tmp",
+        dir=str(inheritance_path.parent),
+    )
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(after_text)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp_name, inheritance_path)
+        tmp_name = None
+    finally:
+        if tmp_name is not None:
+            try:
+                os.unlink(tmp_name)
+            except OSError:
+                pass
 
     # Re-read and verify historical prefix + parsed version
     verified_text = inheritance_path.read_text(encoding="utf-8")

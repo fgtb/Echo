@@ -7,9 +7,20 @@ Use "../archive/file_digest".
 To workspace_archive_publish with system (Number), library (Number), reader (Number), root (Number), and destination (Text) returning Text.
 Let parts be workspace_path_parts(destination).
 If parts is 0, give back "{\"status\":\"invalid-destination\"}".
+Let dup_fn be ep_dlsym(system, "dup").
+Let lseek_fn be ep_dlsym(system, "lseek").
+Let rename_fn be ep_dlsym(system, "renameatx_np").
+Let fsync_fn be ep_dlsym(system, "fsync").
+Let unlink_fn be ep_dlsym(system, "unlinkat").
+Let alloc_fn be ep_dlsym(system, "malloc").
+Let free_fn be ep_dlsym(system, "free").
+Let read_data_fn be ep_dlsym(library, "archive_read_data").
+If dup_fn is 0 or lseek_fn is 0 or rename_fn is 0 or fsync_fn is 0 or unlink_fn is 0 or alloc_fn is 0 or free_fn is 0 or read_data_fn is 0.
+Give back "{\"status\":\"extract-failed\"}".
+Done.
 Let parent be -1.
 If the length of parts is 1.
-Change parent to socket_signed_result(ep_dlcall1(ep_dlsym(system, "dup"), root)).
+Change parent to socket_signed_result(ep_dlcall1(dup_fn, root)).
 Otherwise.
 Let path be "".
 Let index be 0.
@@ -27,28 +38,57 @@ If output is less than 0.
 Let closed be net_close(parent).
 Give back "{\"status\":\"stage-failed\"}".
 Done.
-Let copied be socket_signed_result(ep_dlcall2(ep_dlsym(library, "archive_read_data_into_fd"), reader, output)).
+Let copied be -1.
+Let extracted_total be 0.
+Let buffer be ep_dlcall1(alloc_fn, 65536).
+If buffer is not 0.
+Change copied to 0.
+Repeat while 1 is 1.
+Let chunk_len be socket_signed_result(ep_dlcall3(read_data_fn, reader, buffer, 65536)).
+If chunk_len is 0, stop.
+If chunk_len is less than 0 or chunk_len is greater than 65536.
+Change copied to -1.
+Stop.
+Done.
+If extracted_total is greater than 268435456 - chunk_len.
+Change copied to -2.
+Stop.
+Done.
+If file_stage_write(system, output, buffer, chunk_len) is not 0.
+Change copied to -1.
+Stop.
+Done.
+Increase extracted_total by chunk_len.
+Done.
+Let freed be ep_dlcall1(free_fn, buffer).
+Done.
 Let digest be file_digest_result("failed", "", 0).
-If copied is 0 and ep_dlcall3(ep_dlsym(system, "lseek"), output, 0, 0) is 0.
-Let duplicate be socket_signed_result(ep_dlcall1(ep_dlsym(system, "dup"), output)).
+If copied is 0 and ep_dlcall3(lseek_fn, output, 0, 0) is 0.
+Let duplicate be socket_signed_result(ep_dlcall1(dup_fn, output)).
 Let hash_library be ep_dlopen("/usr/lib/libSystem.B.dylib").
+If hash_library is not 0 and duplicate is at least 0.
 Change digest to file_digest_owned_descriptor(hash_library, duplicate, 65536, 1).
+Otherwise.
+If duplicate is at least 0, let closed_dup be net_close(duplicate).
+If hash_library is not 0, let closed_lib be ep_dlclose(hash_library).
+Done.
 Done.
 Let finished be file_stage_finish(system, output).
 Let status be "extract-failed".
+If copied is -2, change status to "extract-size-limit-exceeded".
 If copied is 0 and finished is 0 and archive_list_text(digest, 0) is "verified".
 Let name be archive_list_text(parts, the length of parts - 1).
-Let renamed be socket_signed_result(ep_dlcall5(ep_dlsym(system, "renameatx_np"), parent, str_to_ptr(temporary), parent, str_to_ptr(name), 4)).
+Let renamed be socket_signed_result(ep_dlcall5(rename_fn, parent, str_to_ptr(temporary), parent, str_to_ptr(name), 4)).
 If renamed is 0:
     Change status to "created".
-    If ep_dlcall1(ep_dlsym(system, "fsync"), parent) is not 0.
+    If ep_dlcall1(fsync_fn, parent) is not 0.
     Change status to "publication-uncertain".
     Done.
 Otherwise if socket_errno(system) is 17, change status to "already-exists".
 Otherwise, change status to "publish-failed".
 Done.
 If not (status is "created" or else status is "publication-uncertain").
-Let removed be ep_dlcall3(ep_dlsym(system, "unlinkat"), parent, str_to_ptr(temporary), 0).
+Let removed be ep_dlcall3(unlink_fn, parent, str_to_ptr(temporary), 0).
 Done.
 Let closed be net_close(parent).
 Let result be "{\"status\":" joined with provider_quote(status).
@@ -61,21 +101,29 @@ Give back result joined with "}".
 Done.
 
 To workspace_archive_extract_entry with system (Number), library (Number), reader (Number), root (Number), selected (Number), and destination (Text) returning Text.
+Let next_header_fn be ep_dlsym(library, "archive_read_next_header").
+Let filetype_fn be ep_dlsym(library, "archive_entry_filetype").
+Let hardlink_fn be ep_dlsym(library, "archive_entry_hardlink").
+Let symlink_fn be ep_dlsym(library, "archive_entry_symlink").
+Let data_skip_fn be ep_dlsym(library, "archive_read_data_skip").
+If next_header_fn is 0 or filetype_fn is 0 or hardlink_fn is 0 or symlink_fn is 0 or data_skip_fn is 0.
+Give back "{\"status\":\"archive-read-failed\"}".
+Done.
 Let pointer be an empty list.
 Let added be append_list(pointer, 0).
 Let index be 0.
 Repeat while 1 is 1.
-Let status be socket_signed_result(ep_dlcall2(ep_dlsym(library, "archive_read_next_header"), reader, get_list_data_ptr(pointer))).
+Let status be socket_signed_result(ep_dlcall2(next_header_fn, reader, get_list_data_ptr(pointer))).
 If status is 1, give back "{\"status\":\"entry-not-found\"}".
 If status is not 0, give back "{\"status\":\"archive-read-failed\"}".
 Let entry be the first item of pointer.
 If index is selected.
-If ep_dlcall1(ep_dlsym(library, "archive_entry_filetype"), entry) is not 32768 or ep_dlcall1(ep_dlsym(library, "archive_entry_hardlink"), entry) is not 0 or ep_dlcall1(ep_dlsym(library, "archive_entry_symlink"), entry) is not 0.
+If ep_dlcall1(filetype_fn, entry) is not 32768 or ep_dlcall1(hardlink_fn, entry) is not 0 or ep_dlcall1(symlink_fn, entry) is not 0.
 Give back "{\"status\":\"not-regular-entry\"}".
 Done.
 Give back workspace_archive_publish(system, library, reader, root, destination).
 Done.
-If socket_signed_result(ep_dlcall1(ep_dlsym(library, "archive_read_data_skip"), reader)) is not 0.
+If socket_signed_result(ep_dlcall1(data_skip_fn, reader)) is not 0.
 Give back "{\"status\":\"archive-read-failed\"}".
 Done.
 Increase index by 1.

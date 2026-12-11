@@ -75,7 +75,7 @@ def build_view(view, gitdir, common, oid):
     for entry in os.scandir(gitdir):
         if entry.name == 'index' and entry.is_file(follow_symlinks=False):
             shutil.copyfile(entry.path, view / 'index')
-        elif entry.name.startswith('sharedindex.') and re.fullmatch('sharedindex\.[0-9a-f]{40,64}', entry.name):
+        elif entry.name.startswith('sharedindex.') and re.fullmatch(r'sharedindex\.[0-9a-f]{40,64}', entry.name):
             shutil.copyfile(entry.path, view / entry.name)
 
 
@@ -159,7 +159,7 @@ def run(argv, profile, runtime, compiler, workspace):
         # no access to files outside the approved source paths is added.
         runner = ['/usr/bin/sandbox-exec', '-D', 'ECHO_RUNTIME=' + runtime, '-D', 'ECHO_ERNOS_RUNTIME=' + compiler,
                   '-D', 'ECHO_WORKSPACE=' + workspace, '-D', 'ECHO_EXECUTABLE=/Library/Developer/CommandLineTools/usr/bin/git', '-p', profile + additions,
-                  '/Library/Developer/CommandLineTools/usr/bin/git', '--no-pager', '--git-dir=' + str(view), '--work-tree=' + str(repo)]
+                  '--', '/Library/Developer/CommandLineTools/usr/bin/git', '--no-pager', '--git-dir=' + str(view), '--work-tree=' + str(repo)]
         env = dict(os.environ, HOME=str(view), GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL='/dev/null',
                    GIT_ATTR_NOSYSTEM='1', GIT_OPTIONAL_LOCKS='0', GIT_TERMINAL_PROMPT='0',
                    GIT_NO_REPLACE_OBJECTS='1', DEVELOPER_DIR='/Library/Developer/CommandLineTools')

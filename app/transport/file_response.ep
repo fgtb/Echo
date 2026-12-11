@@ -9,11 +9,14 @@ Done.
 
 # Media type is supplied by host code, never copied from a request header.
 To file_response_typed with library (Number), socket (Number), path (Text), bytes (Number), batch (Number), media (Text), and download (Number) returning Number.
-If bytes is less than 0 or batch is less than 1, give back 1.
+If library is 0 or bytes is less than 0 or batch is less than 1, give back 1.
 Let open_function be ep_dlsym(library, "open").
 Let read_function be ep_dlsym(library, "read").
 Let allocate be ep_dlsym(library, "malloc").
 Let release be ep_dlsym(library, "free").
+If open_function is 0 or read_function is 0 or allocate is 0 or release is 0.
+Give back 1.
+Done.
 Let descriptor be socket_signed_result(ep_dlcall2(open_function, str_to_ptr(path), 16777472)).
 If descriptor is less than 0.
 Let head be "HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n".

@@ -123,7 +123,7 @@ Increase index by 1.
 Done.
 Let child be echo_process_start(arguments, -1).
 Let library be ep_dlopen("/usr/lib/libSystem.B.dylib").
-Let wait_function be ep_dlsym(library, "waitpid").
+Let wait_function be echo_dlsym(library, "waitpid").
 Let status be an empty list.
 Change added to append_list(status, 0).
 Let result be -1.
@@ -166,7 +166,7 @@ Let added be append_list(arguments, get_argument(index)).
 Increase index by 1.
 Done.
 Let library be ep_dlopen("/usr/lib/libSystem.B.dylib").
-Let wait_function be ep_dlsym(library, "waitpid").
+Let wait_function be echo_dlsym(library, "waitpid").
 Let status be an empty list.
 Let added be append_list(status, 0).
 Let idle be channel.
@@ -214,7 +214,7 @@ If get_argument_count() is 4 and get_argument(1) is "--host-service".
 Give back echo_host_child(get_argument(2), string_to_int(get_argument(3))).
 Done.
 Let diagnostic_library be ep_dlopen("/usr/lib/libSystem.B.dylib").
-Let diagnostic_signal be ep_dlsym(diagnostic_library, "signal").
+Let diagnostic_signal be echo_dlsym(diagnostic_library, "signal").
 Let restored be ep_dlcall2(diagnostic_signal, 6, 0).
 Change restored to ep_dlcall2(diagnostic_signal, 11, 0).
 Let archive_path be "".
@@ -280,10 +280,12 @@ Decrease argument_count by 1.
 Done.
 If ptr_to_str(get_env("ECHO_NATIVE_CRASH_REPORTS")) is "1".
 Change diagnostic_library to ep_dlopen("/usr/lib/libSystem.B.dylib").
+If diagnostic_library is not 0.
 Change diagnostic_signal to ep_dlsym(diagnostic_library, "signal").
 If diagnostic_signal is not 0.
 Change restored to ep_dlcall2(diagnostic_signal, 6, 0).
 Change restored to ep_dlcall2(diagnostic_signal, 11, 0).
+Done.
 Done.
 Done.
 If argument_count is not 4 and argument_count is not 9 and argument_count is not 10.
@@ -424,7 +426,7 @@ Repeat while 1 is 1.
 If schedule_enabled is 1.
 Let schedule_library be the first item of listener.
 If schedule_process is greater than 0.
-Let waited be socket_signed_result(ep_dlcall3(ep_dlsym(schedule_library, "waitpid"), schedule_process, get_list_data_ptr(schedule_status), 1)).
+Let waited be socket_signed_result(ep_dlcall3(echo_dlsym(schedule_library, "waitpid"), schedule_process, get_list_data_ptr(schedule_status), 1)).
 If waited is not 0.
 Let recorded be echo_diagnostic("scheduler-process-exit", int_to_string(schedule_process), the first item of schedule_status).
 Change schedule_process to 0.
@@ -432,7 +434,7 @@ Change schedule_next_start to ep_time_now_ms() + 1000.
 Done.
 Done.
 If schedule_process is 0 and ep_time_now_ms() is at least schedule_next_start.
-Let parent be ep_dlcall0(ep_dlsym(schedule_library, "getpid")).
+Let parent be ep_dlcall0(echo_dlsym(schedule_library, "getpid")).
 Let schedule_arguments be ["--scheduler", get_argument(4), profile, int_to_string(reserve), int_to_string(batch), int_to_string(parent)].
 Change schedule_process to echo_process_start(schedule_arguments, -1).
 If schedule_process is less than 0.

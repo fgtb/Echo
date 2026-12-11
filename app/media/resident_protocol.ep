@@ -3,6 +3,7 @@ Use "../providers/archived_stream".
 Use "../transport/socket_write".
 Use "../workspace/native_process".
 Use "../workspace/directories".
+Use "../retained_text".
 
 # Only a local authenticated helper connection can name a pre-created job.
 # Text and model/reference paths never enter this control protocol.
@@ -98,9 +99,9 @@ Done.
 Done.
 
 To resident_buffer_text with library (Number), pointer (Number), and count (Number) returning Text.
-Let allocate be ep_dlsym(library, "calloc").
-Let copy be ep_dlsym(library, "memcpy").
-Let free be ep_dlsym(library, "free").
+Let allocate be echo_dlsym(library, "calloc").
+Let copy be echo_dlsym(library, "memcpy").
+Let free be echo_dlsym(library, "free").
 Let buffer be ep_dlcall2(allocate, count + 1, 1).
 If buffer is 0, give back "".
 Let copied be ep_dlcall3(copy, buffer, pointer, count).

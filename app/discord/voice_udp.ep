@@ -1,6 +1,7 @@
 Use "voice_wire".
 Use "../network/public_address".
 Use "os".
+Use "../retained_text".
 
 # Darwin socket ABI. All I/O uses MSG_DONTWAIT so the voice worker retains
 # control of cancellation and heartbeat deadlines. No DNS is performed here.
@@ -11,7 +12,7 @@ If library is 0, give back 1.
 Let fd be the item 1 of state.
 Let changed be set_list(state, 0, 0).
 Change changed to set_list(state, 1, -1).
-Let result be ep_dlcall1(ep_dlsym(library, "close"), fd).
+Let result be ep_dlcall1(echo_dlsym(library, "close"), fd).
 Let closed be ep_dlclose(library).
 Give back result is 0.
 Done.
@@ -27,7 +28,7 @@ If library is 0, give back 0.
 Let required be an empty list.
 Change required to ["inet_pton", "socket", "connect", "close", "send", "recv", "__error"].
 For each name in required.
-If ep_dlsym(library, ptr_to_str(name)) is 0.
+If echo_dlsym(library, ptr_to_str(name)) is 0.
 Let closed be ep_dlclose(library).
 Give back 0.
 Done.
@@ -36,13 +37,13 @@ Let address be research_native_words(4).
 Let family be 2.
 Let length be 16.
 Let offset be 4.
-Let parsed be ep_dlcall3(ep_dlsym(library, "inet_pton"), family, str_to_ptr(numeric), get_list_data_ptr(address) + offset).
+Let parsed be ep_dlcall3(echo_dlsym(library, "inet_pton"), family, str_to_ptr(numeric), get_list_data_ptr(address) + offset).
 If parsed is not 1.
 Change address to research_native_words(4).
 Change family to 30.
 Change length to 28.
 Change offset to 8.
-Change parsed to ep_dlcall3(ep_dlsym(library, "inet_pton"), family, str_to_ptr(numeric), get_list_data_ptr(address) + offset).
+Change parsed to ep_dlcall3(echo_dlsym(library, "inet_pton"), family, str_to_ptr(numeric), get_list_data_ptr(address) + offset).
 Done.
 If parsed is not 1 or network_address_public(library, family, get_list_data_ptr(address) + offset) is 0.
 Let closed be ep_dlclose(library).
@@ -51,7 +52,7 @@ Done.
 Let written be poke_byte(get_list_data_ptr(address), 0, length).
 Change written to poke_byte(get_list_data_ptr(address), 1, family).
 Change written to discord_voice_put_u16(get_list_data_ptr(address), 2, port).
-Let fd be ep_dlcall3(ep_dlsym(library, "socket"), family, 2, 17).
+Let fd be ep_dlcall3(echo_dlsym(library, "socket"), family, 2, 17).
 If fd is less than 0 or fd is greater than 2147483647.
 Let closed be ep_dlclose(library).
 Give back 0.
@@ -59,7 +60,7 @@ Done.
 Let state be an empty list.
 Let added be append_list(state, library).
 Change added to append_list(state, fd).
-If ep_dlcall3(ep_dlsym(library, "connect"), fd, get_list_data_ptr(address), length) is not 0.
+If ep_dlcall3(echo_dlsym(library, "connect"), fd, get_list_data_ptr(address), length) is not 0.
 Let closed be discord_voice_udp_close(state).
 Give back 0.
 Done.
@@ -71,7 +72,7 @@ If state is 0 or the length of state is not 2 or the first item of state is 0 or
 Give back 0.
 Done.
 Let library be the first item of state.
-Let result be ep_dlcall4(ep_dlsym(library, "send"), the item 1 of state, pointer, count, 128).
+Let result be ep_dlcall4(echo_dlsym(library, "send"), the item 1 of state, pointer, count, 128).
 Give back result is count.
 Done.
 
@@ -90,9 +91,9 @@ If pointer is 0.
 Let added be append_list(result, "failed").
 Give back result.
 Done.
-Let count be ep_dlcall4(ep_dlsym(library, "recv"), the item 1 of state, pointer, 65536, 128).
+Let count be ep_dlcall4(echo_dlsym(library, "recv"), the item 1 of state, pointer, 65536, 128).
 If count is less than 0 or count is greater than 65535.
-Let error_pointer be ep_dlcall0(ep_dlsym(library, "__error")).
+Let error_pointer be ep_dlcall0(echo_dlsym(library, "__error")).
 Let error be peek_byte(error_pointer, 0) + peek_byte(error_pointer, 1) * 256 + peek_byte(error_pointer, 2) * 65536 + peek_byte(error_pointer, 3) * 16777216.
 free_bytes(pointer).
 If error is 35 or error is 4.

@@ -2,6 +2,7 @@ Use "providers/native_python".
 Use "providers/json_access".
 Use "providers/archived_stream".
 Use "fs".
+Use "retained_text".
 
 # Isolated local speech helper. Only upstream library calls cross the bridge.
 # The private job directory contains input.txt and receives spoken.wav.
@@ -38,11 +39,11 @@ Change options to options joined with (",\"lang\":" joined with (provider_quote(
 Let keywords be native_python_json(library, options).
 Let result be native_python_call(library, synthesize, [text], keywords).
 If result is 0.
-Let printer be ep_dlsym(library, "PyErr_Print").
+Let printer be echo_dlsym(library, "PyErr_Print").
 Let ignored be ep_dlcall0(printer).
 Give back 4.
 Done.
-Let item be ep_dlsym(library, "PyTuple_GetItem").
+Let item be echo_dlsym(library, "PyTuple_GetItem").
 Let samples be ep_dlcall2(item, result, 0).
 Let rate be ep_dlcall2(item, result, 1).
 Let soundfile be native_python_import(library, "soundfile").
@@ -51,7 +52,7 @@ Let output be native_python_string(library, "spoken.wav").
 Let encoding be native_python_json(library, "{\"subtype\":\"PCM_16\"}").
 Let saved be native_python_call(library, write, [output, samples, rate], encoding).
 If saved is 0.
-Let printer be ep_dlsym(library, "PyErr_Print").
+Let printer be echo_dlsym(library, "PyErr_Print").
 Let ignored be ep_dlcall0(printer).
 Give back 5.
 Done.

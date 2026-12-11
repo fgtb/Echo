@@ -1,5 +1,6 @@
 Use "media/resident_protocol".
 Use "fs".
+Use "retained_text".
 
 To start returning Number.
 If get_argument_count() is not 2 or not file_exists("input.txt"), give back 1.
@@ -11,8 +12,8 @@ If string_length(token) is less than 32 or string_length(revision) is 0 or port 
 Give back 2.
 Done.
 Let library be ep_dlopen("/usr/lib/libSystem.B.dylib").
-Let cwd_function be ep_dlsym(library, "getcwd").
-Let free be ep_dlsym(library, "free").
+Let cwd_function be echo_dlsym(library, "getcwd").
+Let free be echo_dlsym(library, "free").
 Let cwd be ep_dlcall2(cwd_function, 0, 0).
 If cwd is 0, give back 3.
 Let body be "{\"token\":" joined with provider_quote(token).

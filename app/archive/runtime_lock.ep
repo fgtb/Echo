@@ -5,6 +5,7 @@ Use "../transport/local_socket".
 # Copies retain this lock location. Do not delete lock files or silently change
 # the anchor when moving a restored archive on the same host.
 To archive_runtime_anchor with database (Number) and library (Number) returning Text.
+If library is 0, give back "".
 If sql_execute(database, "CREATE TABLE IF NOT EXISTS echo_runtime_anchor(identity INTEGER PRIMARY KEY CHECK(identity=1),path TEXT NOT NULL); CREATE TRIGGER IF NOT EXISTS echo_runtime_anchor_no_update BEFORE UPDATE ON echo_runtime_anchor BEGIN SELECT RAISE(ABORT,'Runtime anchor is immutable'); END; CREATE TRIGGER IF NOT EXISTS echo_runtime_anchor_no_delete BEFORE DELETE ON echo_runtime_anchor BEGIN SELECT RAISE(ABORT,'Runtime anchor is immutable'); END;") is not 0.
 Give back "".
 Done.

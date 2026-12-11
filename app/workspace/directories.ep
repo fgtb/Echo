@@ -6,7 +6,7 @@ Use "files".
 # Existing components must also be directories and must never be symlinks.
 # A failure may leave earlier empty directories; a retry can reopen them.
 To workspace_directory_open with library (Number), root (Number), path (Text), and create_missing (Number) returning Number.
-If root is less than 0 or create_missing is not 0 and create_missing is not 1.
+If library is 0 or root is less than 0 or create_missing is not 0 and create_missing is not 1.
 Give back -1.
 Done.
 Let parts be workspace_path_parts(path).

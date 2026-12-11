@@ -86,6 +86,7 @@ Let properties_json be provider_json_tokens(archive_list_text(properties, 2)).
 Let slots be http_decimal(provider_value(properties_json, provider_member(properties_json, 0, "total_slots"))).
 If slots is less than 1, give back 7.
 Let system be ep_dlopen("/usr/lib/libSystem.B.dylib").
+If system is 0, give back 5.
 Let lock be archive_runtime_lock(database, system).
 If lock is less than 0, give back 5.
 If discord_worker_schema(journal) is not 0 or discord_delivery_schema(journal) is not 0 or discord_typing_schema(journal) is not 0.
@@ -386,10 +387,12 @@ Done.
 # canonical snapshot directory. Gateway runs in its own heartbeat process.
 To start returning Number.
 Let diagnostic_library be ep_dlopen("/usr/lib/libSystem.B.dylib").
+If diagnostic_library is not 0.
 Let diagnostic_signal be ep_dlsym(diagnostic_library, "signal").
 If diagnostic_signal is not 0.
 Let restored be ep_dlcall2(diagnostic_signal, 6, 0).
 Change restored to ep_dlcall2(diagnostic_signal, 11, 0).
+Done.
 Done.
 If get_argument_count() is not 13 and get_argument_count() is not 15 and get_argument_count() is not 16.
 Give back 1.

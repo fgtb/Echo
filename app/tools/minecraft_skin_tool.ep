@@ -15,10 +15,14 @@ Done.
 
 To minecraft_skin_path_valid with p (Text) returning Number.
 Let root be minecraft_skins_root().
+If string_length(root) is 0, give back 0.
+If not (get_character(root, string_length(root) - 1) is 47).
+Change root to root joined with "/".
+Done.
 If string_length(p) is at most string_length(root), give back 0.
 If not (string_index_of(p, root) is 0), give back 0.
-If string_index_of(p, "..") is at least 0, give back 0.
-Give back 1.
+Let rel be ptr_to_str(substring(p, string_length(root), string_length(p) - string_length(root))).
+Give back embodiment_relative_path_safe(rel).
 Done.
 
 To minecraft_skin_register_file with database (Number), device (Text), session (Text), attachment (Text), path (Text), name (Text), run (Text), and call_id (Text) returning Number.
@@ -78,10 +82,7 @@ Give back "{\"status\":\"skin-generator-invalid-response\",\"audience\":\"public
 Done.
 Let status_idx be provider_member(tokens, 0, "status").
 If status_idx is less than 0 or not (provider_value(tokens, status_idx) is "ok").
-If string_length(raw_out) is at least 2 and substring(raw_out, 0, 1) is "{" and string_index_of(raw_out, "\"audience\"") is less than 0.
-Give back "{\"audience\":\"public-system\"," joined with substring(raw_out, 1, string_length(raw_out) - 1).
-Done.
-Give back raw_out.
+Give back embodiment_inject_audience(raw_out).
 Done.
 Let skin_path be provider_value(tokens, provider_member(tokens, 0, "skin_path")).
 Let skin_filename be provider_value(tokens, provider_member(tokens, 0, "skin_filename")).

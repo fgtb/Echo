@@ -1,11 +1,12 @@
 Use "media/resident_protocol".
 Use "media/voice_request".
 Use "fs".
+Use "retained_text".
 
 To resident_start_worker with library (Number), executable (Text), arguments (List), and root (Number) returning List.
 Let pair be resident_pair(library).
 If pair is 0, give back an empty list.
-Let duplicate be ep_dlsym(library, "dup").
+Let duplicate be echo_dlsym(library, "dup").
 Let errors be ep_dlcall1(duplicate, 2).
 Let handle be workspace_process_start_io(executable, arguments, ["LC_ALL=C", "PATH=/usr/bin:/bin"], root, the item 1 of pair, errors, -1, the item 1 of pair).
 Let closed be net_close(errors).

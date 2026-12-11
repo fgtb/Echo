@@ -2,14 +2,15 @@ Use "tree_sidecars".
 Use "fs".
 Use "../workspace/native_process".
 Use "../workspace/files".
+Use "../retained_text".
 
 To tree_snapshot_realpath with path (Text) returning Text.
 Let library be ep_dlopen("/usr/lib/libSystem.B.dylib").
-Let pointer be ep_dlcall2(ep_dlsym(library, "realpath"), str_to_ptr(path), 0).
+Let pointer be ep_dlcall2(echo_dlsym(library, "realpath"), str_to_ptr(path), 0).
 Let result be "".
 If pointer is not 0.
 Change result to ptr_to_str(pointer) joined with "".
-Let freed be ep_dlcall1(ep_dlsym(library, "free"), pointer).
+Let freed be ep_dlcall1(echo_dlsym(library, "free"), pointer).
 Done.
 Let closed be ep_dlclose(library).
 Give back result.
@@ -104,7 +105,7 @@ Done.
 Let library be ep_dlopen("/usr/lib/libSystem.B.dylib").
 Let directory be workspace_root_open(library, source).
 If directory is less than 0, give back 1.
-If ep_dlcall2(ep_dlsym(library, "mkdir"), str_to_ptr(bundle), 448) is not 0 or ep_dlcall2(ep_dlsym(library, "mkdir"), str_to_ptr(restored), 448) is not 0.
+If ep_dlcall2(echo_dlsym(library, "mkdir"), str_to_ptr(bundle), 448) is not 0 or ep_dlcall2(echo_dlsym(library, "mkdir"), str_to_ptr(restored), 448) is not 0.
 Give back 1.
 Done.
 Let arguments be an empty list.
@@ -174,7 +175,7 @@ Give back 1.
 Done.
 Let library be ep_dlopen("/usr/lib/libSystem.B.dylib").
 Let audit be restored joined with ".evidence".
-If ep_dlcall2(ep_dlsym(library, "mkdir"), str_to_ptr(restored), 448) is not 0 or ep_dlcall2(ep_dlsym(library, "mkdir"), str_to_ptr(audit), 448) is not 0.
+If ep_dlcall2(echo_dlsym(library, "mkdir"), str_to_ptr(restored), 448) is not 0 or ep_dlcall2(echo_dlsym(library, "mkdir"), str_to_ptr(audit), 448) is not 0.
 Give back 1.
 Done.
 Let target be workspace_root_open(library, restored).

@@ -5,8 +5,32 @@ Use "../archive/file_stage".
 Use "../research/vector_controls".
 
 external define sqlite3_column_blob with statement as Int and position as Int returning Int
-external define sqlite3_column_bytes with statement as Int and position as Int returning Int
-external define sqlite3_get_autocommit with database as Int returning Int
+
+To discord_export_sqlite3_get_autocommit with database (Number) returning Number.
+Let library be ep_dlopen("/usr/lib/libsqlite3.dylib").
+If library is 0, give back -1.
+Let fn be ep_dlsym(library, "sqlite3_get_autocommit").
+If fn is 0.
+Let closed be ep_dlclose(library).
+Give back -1.
+Done.
+Let result be socket_signed_result(ep_dlcall1(fn, database)).
+Let closed be ep_dlclose(library).
+Give back result.
+Done.
+
+To discord_export_sqlite3_column_bytes with statement (Number) and position (Number) returning Number.
+Let library be ep_dlopen("/usr/lib/libsqlite3.dylib").
+If library is 0, give back -1.
+Let fn be ep_dlsym(library, "sqlite3_column_bytes").
+If fn is 0.
+Let closed be ep_dlclose(library).
+Give back -1.
+Done.
+Let result be socket_signed_result(ep_dlcall2(fn, statement, position)).
+Let closed be ep_dlclose(library).
+Give back result.
+Done.
 
 # Install once on the archive worker's writable journal connection, before
 # opening read snapshots. Track/cursor scans must not sort whole recordings.
@@ -25,9 +49,12 @@ Give back 0.
 Done.
 
 To discord_recording_wave_header with system (Number), descriptor (Number), and bytes (Number) returning Number.
+If system is 0, give back 1.
 Let storage be research_native_words(6).
 Let pointer be get_list_data_ptr(storage).
 Let copy be ep_dlsym(system, "memcpy").
+Let seek be ep_dlsym(system, "lseek").
+If copy is 0 or seek is 0, give back 1.
 Let copied be ep_dlcall3(copy, pointer, str_to_ptr("RIFF"), 4).
 Change copied to ep_dlcall3(copy, pointer + 8, str_to_ptr("WAVEfmt "), 8).
 Change copied to ep_dlcall3(copy, pointer + 36, str_to_ptr("data"), 4).
@@ -40,7 +67,7 @@ Change written to discord_recording_wave_word(pointer, 28, 192000, 4).
 Change written to discord_recording_wave_word(pointer, 32, 4, 2).
 Change written to discord_recording_wave_word(pointer, 34, 16, 2).
 Change written to discord_recording_wave_word(pointer, 40, bytes, 4).
-If ep_dlcall3(ep_dlsym(system, "lseek"), descriptor, 0, 0) is not 0, give back 1.
+If ep_dlcall3(seek, descriptor, 0, 0) is not 0, give back 1.
 Give back file_stage_write(system, descriptor, pointer, 44).
 Done.
 
@@ -51,14 +78,15 @@ Done.
 # continues last_nonce until end; 60 seconds/3000 packets bounds one export job,
 # not total recording retention. Packet blobs are borrowed only until next step.
 To discord_voice_recording_export with journal (Number), system (Number), descriptor (Number), recording (Text), actor (Text), voice_session (Text), ssrc (Number), and after_nonce (Number) returning List.
-If sqlite3_get_autocommit(journal) is not 0 or system is 0 or descriptor is less than 0 or after_nonce is less than -1 or after_nonce is greater than 4294967295 or ssrc is less than 1 or ssrc is greater than 4294967295.
+If discord_export_sqlite3_get_autocommit(journal) is not 0 or system is 0 or descriptor is less than 0 or after_nonce is less than -1 or after_nonce is greater than 4294967295 or ssrc is less than 1 or ssrc is greater than 4294967295.
 Give back history_status("recording-export-invalid").
 Done.
 Let source be history_collect_one(checkpoint_prepare(journal, "SELECT r.origin,r.request,i.guild FROM discord_voice_recordings r JOIN discord_voice_intents i ON i.identity=r.intent WHERE r.identity=?1 AND r.state IN ('stopped','interrupted');", [recording])).
 If not (archive_list_text(source, 0) is "found").
 Give back history_status("recording-export-not-terminal").
 Done.
-If workspace_regular_file(system, descriptor) is 0 or ep_dlcall3(ep_dlsym(system, "lseek"), descriptor, 0, 2) is not 0.
+Let seek_end be ep_dlsym(system, "lseek").
+If workspace_regular_file(system, descriptor) is 0 or seek_end is 0 or ep_dlcall3(seek_end, descriptor, 0, 2) is not 0.
 Give back history_status("recording-export-file-not-empty").
 Done.
 Let query be "SELECT f.identity,f.nonce,f.rtp_timestamp,f.frames,f.consent,f.digest,f.pcm,CASE WHEN c.recording=f.recording AND c.actor=f.actor AND c.voice_session=f.voice_session AND c.decision='grant' AND f.sample_rate=48000 AND f.channels=2 AND length(f.authority_evidence)=64 AND f.nonce BETWEEN 0 AND 4294967295 AND f.rtp_timestamp BETWEEN 0 AND 4294967295 THEN 1 ELSE 0 END,json_object('frame',f.identity,'nonce',f.nonce,'rtp_sequence',f.packet_sequence,'rtp_timestamp',f.rtp_timestamp,'samples',f.frames,'sha256',f.digest,'consent',f.consent,'gateway_session',f.gateway_session,'gateway_sequence',f.gateway_sequence,'authority_evidence',f.authority_evidence,'captured_ms',f.captured_ms) FROM discord_voice_recording_frames f INDEXED BY discord_voice_recording_frames_track LEFT JOIN discord_voice_recording_consents c ON c.receipt=f.consent WHERE f.recording=?1 AND f.actor=?2 AND f.voice_session=?3 AND f.ssrc=CAST(?4 AS INTEGER) AND f.nonce>CAST(?5 AS INTEGER) ORDER BY f.nonce LIMIT 3001;".
@@ -104,7 +132,7 @@ Done.
 Let key be provider_quote(recording) joined with (provider_quote(actor) joined with provider_quote(voice_session)).
 Change key to key joined with (provider_quote(receipt) joined with (provider_quote(int_to_string(ssrc)) joined with provider_quote(int_to_string(nonce)))).
 Let pointer be sqlite3_column_blob(statement, 6).
-Let bytes be sqlite3_column_bytes(statement, 6).
+Let bytes be discord_export_sqlite3_column_bytes(statement, 6).
 Let digest be ptr_to_str(ep_sqlite3_column_text(statement, 5)).
 If not (ep_sha256(key) is identity) or pointer is 0 or bytes is not frames * 4 or not (research_memory_digest(system, pointer, bytes) is digest).
 Change reason to "recording-export-integrity-failed".

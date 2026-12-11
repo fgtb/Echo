@@ -4,6 +4,7 @@ Use "providers/archived_stream".
 Use "fs".
 Use "workspace/directories".
 Use "providers/python_scope".
+Use "retained_text".
 
 To speak_scoped_job with library (Number), builtins (Number), synthesize (Number), seed (Number), and seed_value (Number) returning Number.
 Let scope be an empty list.
@@ -29,8 +30,8 @@ Let regex be python_scope_import(scope, library, "re").
 Let split be python_scope_attribute(scope, library, regex, "split").
 Let pattern be python_scope_string(scope, library, "(?<=[.!?])\\s+").
 Let sentences be python_scope_call(scope, library, split, [pattern, text], 0).
-Let size_fn be ep_dlsym(library, "PyList_Size").
-Let item_fn be ep_dlsym(library, "PyList_GetItem").
+Let size_fn be echo_dlsym(library, "PyList_Size").
+Let item_fn be echo_dlsym(library, "PyList_GetItem").
 Let sentence_count be ep_dlcall1(size_fn, sentences).
 Let chunks be an empty list.
 Let rate be 0.
@@ -104,9 +105,9 @@ Done.
 Increase sentence_index by 1.
 Done.
 Let index be 0.
-Let tuple_new be ep_dlsym(library, "PyTuple_New").
-Let tuple_set be ep_dlsym(library, "PyTuple_SetItem").
-Let retain be ep_dlsym(library, "Py_IncRef").
+Let tuple_new be echo_dlsym(library, "PyTuple_New").
+Let tuple_set be echo_dlsym(library, "PyTuple_SetItem").
+Let retain be echo_dlsym(library, "Py_IncRef").
 Let arrays be ep_dlcall1(tuple_new, count).
 Let tracked be append_list(scope, arrays).
 Change index to 0.
@@ -120,7 +121,7 @@ Let numpy be python_scope_import(scope, library, "numpy").
 Let concatenate be python_scope_attribute(scope, library, numpy, "concatenate").
 Let samples be python_scope_call(scope, library, concatenate, [arrays], 0).
 If samples is 0.
-Let printer be ep_dlsym(library, "PyErr_Print").
+Let printer be echo_dlsym(library, "PyErr_Print").
 Let ignored be ep_dlcall0(printer).
 Give back 9.
 Done.
@@ -145,7 +146,7 @@ Let saved be python_scope_call(scope, library, write, [bytes], 0).
 Let close be python_scope_attribute(scope, library, writer, "close").
 Let closed be python_scope_call(scope, library, close, an empty list, 0).
 If saved is 0 or closed is 0.
-Let printer be ep_dlsym(library, "PyErr_Print").
+Let printer be echo_dlsym(library, "PyErr_Print").
 Let ignored be ep_dlcall0(printer).
 Give back 7.
 Done.
@@ -167,7 +168,7 @@ Let numpy be python_scope_import(scope, library, "numpy").
 Let concatenate be python_scope_attribute(scope, library, numpy, "concatenate").
 Let samples be audio.
 If samples is 0.
-Let printer be ep_dlsym(library, "PyErr_Print").
+Let printer be echo_dlsym(library, "PyErr_Print").
 Let ignored be ep_dlcall0(printer).
 Give back 9.
 Done.
@@ -192,7 +193,7 @@ Let saved be python_scope_call(scope, library, write, [bytes], 0).
 Let close be python_scope_attribute(scope, library, writer, "close").
 Let closed be python_scope_call(scope, library, close, an empty list, 0).
 If saved is 0 or closed is 0.
-Let printer be ep_dlsym(library, "PyErr_Print").
+Let printer be echo_dlsym(library, "PyErr_Print").
 Let ignored be ep_dlcall0(printer).
 Give back 7.
 Done.
@@ -207,10 +208,11 @@ Give back 1.
 Done.
 Let started_ms be ep_time_now_ms().
 Let system be ep_dlopen("/usr/lib/libSystem.B.dylib").
+If system is 0, give back 2.
 Let setenv be ep_dlsym(system, "setenv").
 If setenv is 0, give back 2.
 Let utf8 be ep_dlcall3(setenv, str_to_ptr("LC_ALL"), str_to_ptr("en_US.UTF-8"), 1).
-Let setlocale be ep_dlsym(system, "setlocale").
+Let setlocale be echo_dlsym(system, "setlocale").
 Let locale be ep_dlcall2(setlocale, 0, str_to_ptr("en_US.UTF-8")).
 If locale is 0, give back 2.
 Let library be native_python_open(get_argument(1), get_argument(2)).
@@ -222,7 +224,7 @@ Let load be native_python_attribute(library, utils, "load_model").
 Let model_path be native_python_string(library, get_argument(3)).
 Let model be native_python_call(library, load, [model_path], 0).
 If model is 0.
-Let printer be ep_dlsym(library, "PyErr_Print").
+Let printer be echo_dlsym(library, "PyErr_Print").
 Let ignored be ep_dlcall0(printer).
 Give back 3.
 Done.
@@ -232,7 +234,7 @@ Let vector_path be native_python_string(library, get_argument(4)).
 Let vectors be native_python_call(library, load_vectors, [vector_path], 0).
 Let mixed be native_python_member(library, vectors, "mixed").
 If mixed is 0.
-Let printer be ep_dlsym(library, "PyErr_Print").
+Let printer be echo_dlsym(library, "PyErr_Print").
 Let ignored be ep_dlcall0(printer).
 Give back 3.
 Done.
@@ -257,11 +259,11 @@ Give back speak_scoped_job(library, builtins, synthesize, seed, seed_value).
 Done.
 Let root be workspace_root_open(system, get_argument(7)).
 If root is less than 0, give back 13.
-Let change_directory be ep_dlsym(system, "fchdir").
+Let change_directory be echo_dlsym(system, "fchdir").
 Let sys be native_python_import(library, "sys").
 Let stdin be native_python_attribute(library, sys, "stdin").
 Let readline be native_python_attribute(library, stdin, "readline").
-Let flush_output be ep_dlsym(system, "fflush").
+Let flush_output be echo_dlsym(system, "fflush").
 Say "tts_resident_ready".
 Let flushed be ep_dlcall1(flush_output, 0).
 Repeat while 1 is 1.

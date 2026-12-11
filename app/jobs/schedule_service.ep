@@ -6,6 +6,7 @@ Use "schedule_run".
 Use "dispatch".
 Use "../transport/diagnostics".
 Use "select".
+Use "../retained_text".
 
 # Status changes are durable; identical polling observations do not flood history.
 To schedule_dispatch_status with database (Number), session (Text), identity (Text), and status (Text) returning Number.
@@ -110,7 +111,7 @@ Let closed be sql_close(database).
 Change closed to ep_dlclose(library).
 Give back 1.
 Done.
-Let parent_function be ep_dlsym(library, "getppid").
+Let parent_function be echo_dlsym(library, "getppid").
 If parent is at most 1.
 Let closed be net_close(owner).
 Change closed to sql_close(database).

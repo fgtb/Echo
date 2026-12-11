@@ -1,10 +1,11 @@
 Use "network/fetch".
+Use "retained_text".
 
 # Independent helper: parent termination cannot leave a background transfer.
 To network_parent_watch with parent (Number) returning Number.
 Let library be ep_dlopen("/usr/lib/libSystem.B.dylib").
-Repeat while ep_dlcall0(ep_dlsym(library, "getppid")) is parent, let slept be sleep_ms(100).
-Give back ep_dlcall1(ep_dlsym(library, "_exit"), 125).
+Repeat while ep_dlcall0(echo_dlsym(library, "getppid")) is parent, let slept be sleep_ms(100).
+Give back ep_dlcall1(echo_dlsym(library, "_exit"), 125).
 Done.
 
 To start returning Number.
@@ -13,7 +14,7 @@ If not (ptr_to_str(os_name()) is "macos") or not (ptr_to_str(arch_name()) is "ar
 Give back 3.
 Done.
 Let library be ep_dlopen("/usr/lib/libSystem.B.dylib").
-Let parent be ep_dlcall0(ep_dlsym(library, "getppid")).
+Let parent be ep_dlcall0(echo_dlsym(library, "getppid")).
 If parent is at most 1, give back 4.
 Spawn network_parent_watch(parent).
 Let directory be workspace_root_open(library, get_argument(2)).
@@ -29,7 +30,7 @@ If string_length(key) is less than 20 or (key contains "\n") is greater than 0 o
 Give back 6.
 Done.
 Done.
-Let setenv be ep_dlsym(library, "setenv").
+Let setenv be echo_dlsym(library, "setenv").
 Let configured be ep_dlcall3(setenv, str_to_ptr("ECHO_FETCH_DIRECTORY"), str_to_ptr(get_argument(2)), 1).
 Let result be network_fetch_authenticated(get_argument(1), directory, key).
 Let saved be network_fetch_save(library, directory, "result.json", result).

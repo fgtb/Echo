@@ -1,14 +1,15 @@
 Use "workspace_tools".
 Use "../web/attachments".
+Use "../retained_text".
 
 # Copy the opened, confined source descriptor into an immutable host-owned
 # attachment. No shell, absolute source path, symlink or size ceiling.
 To attach_copy with library (Number), input (Number), and path (Text) returning Number.
 Let output be file_stage_open(library, path).
 If output is less than 0, give back 1.
-Let allocate be ep_dlsym(library, "malloc").
-Let release be ep_dlsym(library, "free").
-Let read_function be ep_dlsym(library, "read").
+Let allocate be echo_dlsym(library, "malloc").
+Let release be echo_dlsym(library, "free").
+Let read_function be echo_dlsym(library, "read").
 Let buffer be ep_dlcall1(allocate, 65536).
 Let status be 0.
 If buffer is 0, change status to 1.

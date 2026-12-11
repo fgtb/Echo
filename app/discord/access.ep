@@ -1,6 +1,7 @@
 Use "receipt_spool".
 Use "permissions".
 Use "delivery".
+Use "../retained_text".
 
 # Host-only authenticated inspection/typing with private evidence and shared rate
 # deadlines. The model never supplies routes or receives credentials.
@@ -32,7 +33,7 @@ If (get_argument_count() is 15 or get_argument_count() is 16) and get_argument(1
 Let closed be ep_dlclose(system).
 Give back history_status("stopped").
 Done.
-Let waited be ep_dlcall1(ep_dlsym(system, "usleep"), 50000).
+Let waited be ep_dlcall1(echo_dlsym(system, "usleep"), 50000).
 Done.
 Let closed be ep_dlclose(system).
 Increase attempt by 1.

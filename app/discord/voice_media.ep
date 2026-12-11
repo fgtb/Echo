@@ -1,4 +1,5 @@
 Use "voice_mls".
+Use "../retained_text".
 
 # Worker-owned audio media state: retained library, native handle, session owner,
 # sending flag and SSRC. No passthrough; caller gates membership and consent.
@@ -9,7 +10,7 @@ If library is 0, give back 1.
 Let name be "daveDecryptorDestroy".
 If the item 3 of state is 1, change name to "daveEncryptorDestroy".
 If the item 1 of state is not 0.
-Let destroyed be ep_dlcall1(ep_dlsym(library, name), the item 1 of state).
+Let destroyed be ep_dlcall1(echo_dlsym(library, name), the item 1 of state).
 Done.
 Let changed be set_list(state, 0, 0).
 Change changed to set_list(state, 1, 0).
@@ -36,41 +37,41 @@ Done.
 Let names be an empty list.
 Change names to ["daveSessionGetKeyRatchet", "daveKeyRatchetDestroy", "daveEncryptorCreate", "daveEncryptorDestroy", "daveEncryptorSetKeyRatchet", "daveEncryptorSetPassthroughMode", "daveEncryptorAssignSsrcToCodec", "daveEncryptorHasKeyRatchet", "daveEncryptorIsPassthroughMode", "daveEncryptorGetMaxCiphertextByteSize", "daveEncryptorEncrypt", "daveDecryptorCreate", "daveDecryptorDestroy", "daveDecryptorTransitionToKeyRatchet", "daveDecryptorTransitionToPassthroughMode", "daveDecryptorGetMaxPlaintextByteSize", "daveDecryptorDecrypt"].
 For each name in names.
-If ep_dlsym(library, ptr_to_str(name)) is 0.
+If echo_dlsym(library, ptr_to_str(name)) is 0.
 Let closed be ep_dlclose(library).
 Give back 0.
 Done.
 Done.
-Let ratchet be ep_dlcall2(ep_dlsym(library, "daveSessionGetKeyRatchet"), the item 1 of session, str_to_ptr(user)).
+Let ratchet be ep_dlcall2(echo_dlsym(library, "daveSessionGetKeyRatchet"), the item 1 of session, str_to_ptr(user)).
 If ratchet is 0.
 Let closed be ep_dlclose(library).
 Give back 0.
 Done.
 Let name be "daveDecryptorCreate".
 If sending is 1, change name to "daveEncryptorCreate".
-Let handle be ep_dlcall0(ep_dlsym(library, name)).
+Let handle be ep_dlcall0(echo_dlsym(library, name)).
 Let state be an empty list.
 Change state to [echo_any(library), echo_any(handle), echo_any(session), echo_any(sending), echo_any(ssrc)].
 If handle is 0.
-Let released be ep_dlcall1(ep_dlsym(library, "daveKeyRatchetDestroy"), ratchet).
+Let released be ep_dlcall1(echo_dlsym(library, "daveKeyRatchetDestroy"), ratchet).
 Let closed be discord_voice_media_close(state).
 Give back 0.
 Done.
 If sending is 1.
-Let assigned be ep_dlcall3(ep_dlsym(library, "daveEncryptorAssignSsrcToCodec"), handle, ssrc, 1).
-Let disabled be ep_dlcall2(ep_dlsym(library, "daveEncryptorSetPassthroughMode"), handle, 0).
-Change assigned to ep_dlcall2(ep_dlsym(library, "daveEncryptorSetKeyRatchet"), handle, ratchet).
+Let assigned be ep_dlcall3(echo_dlsym(library, "daveEncryptorAssignSsrcToCodec"), handle, ssrc, 1).
+Let disabled be ep_dlcall2(echo_dlsym(library, "daveEncryptorSetPassthroughMode"), handle, 0).
+Change assigned to ep_dlcall2(echo_dlsym(library, "daveEncryptorSetKeyRatchet"), handle, ratchet).
 Otherwise.
-Let disabled be ep_dlcall2(ep_dlsym(library, "daveDecryptorTransitionToPassthroughMode"), handle, 0).
-Let assigned be ep_dlcall2(ep_dlsym(library, "daveDecryptorTransitionToKeyRatchet"), handle, ratchet).
+Let disabled be ep_dlcall2(echo_dlsym(library, "daveDecryptorTransitionToPassthroughMode"), handle, 0).
+Let assigned be ep_dlcall2(echo_dlsym(library, "daveDecryptorTransitionToKeyRatchet"), handle, ratchet).
 Done.
-Let released be ep_dlcall1(ep_dlsym(library, "daveKeyRatchetDestroy"), ratchet).
+Let released be ep_dlcall1(echo_dlsym(library, "daveKeyRatchetDestroy"), ratchet).
 If discord_dave_failures(session) is not 0.
 Let closed be discord_voice_media_close(state).
 Give back 0.
 Done.
 If sending is 1.
-If ep_dlcall1(ep_dlsym(library, "daveEncryptorHasKeyRatchet"), handle) is 0 or ep_dlcall1(ep_dlsym(library, "daveEncryptorIsPassthroughMode"), handle) is not 0.
+If ep_dlcall1(echo_dlsym(library, "daveEncryptorHasKeyRatchet"), handle) is 0 or ep_dlcall1(echo_dlsym(library, "daveEncryptorIsPassthroughMode"), handle) is not 0.
 Let closed be discord_voice_media_close(state).
 Give back 0.
 Done.
@@ -93,16 +94,16 @@ Let name be "daveDecryptorGetMaxPlaintextByteSize".
 If the item 3 of state is 1.
 Change name to "daveEncryptorGetMaxCiphertextByteSize".
 Done.
-Let capacity be ep_dlcall3(ep_dlsym(library, name), handle, 0, count).
+Let capacity be ep_dlcall3(echo_dlsym(library, name), handle, 0, count).
 If capacity is less than 1 or capacity is greater than 65475, give back 0.
 Let output be alloc_bytes(capacity).
 If output is 0, give back 0.
 Let written be research_native_words(1).
 Let status be -1.
 If the item 3 of state is 1.
-Change status to ep_dlcall8(ep_dlsym(library, "daveEncryptorEncrypt"), handle, 0, the item 4 of state, pointer, count, output, capacity, get_list_data_ptr(written)).
+Change status to ep_dlcall8(echo_dlsym(library, "daveEncryptorEncrypt"), handle, 0, the item 4 of state, pointer, count, output, capacity, get_list_data_ptr(written)).
 Otherwise.
-Change status to ep_dlcall7(ep_dlsym(library, "daveDecryptorDecrypt"), handle, 0, pointer, count, output, capacity, get_list_data_ptr(written)).
+Change status to ep_dlcall7(echo_dlsym(library, "daveDecryptorDecrypt"), handle, 0, pointer, count, output, capacity, get_list_data_ptr(written)).
 Done.
 If status is not 0 or the first item of written is less than 1 or the first item of written is greater than capacity.
 free_bytes(output).

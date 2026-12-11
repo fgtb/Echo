@@ -17,6 +17,7 @@ Let argv be an empty list.
 For each name in names, let added be append_list(argv, name).
 Let added be append_list(argv, 0).
 Let library be ep_dlopen("/usr/lib/libSystem.B.dylib").
+If library is 0, give back 3.
 Let execute be ep_dlsym(library, "execv").
 If execute is 0, give back 3.
 Let result be ep_dlcall2(execute, str_to_ptr("/usr/bin/curl"), get_list_data_ptr(argv)).

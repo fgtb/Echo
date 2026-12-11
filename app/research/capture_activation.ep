@@ -8,7 +8,7 @@ Use "fs".
 To research_capture_callback with tensor (Number), ask (Number), and state (List) returning Number.
 Let library be the first item of state.
 Let system be the item 1 of state.
-Let name be ptr_to_str(ep_dlcall1(ep_dlsym(library, "ggml_get_name"), tensor)).
+Let name be ptr_to_str(ep_dlcall1(echo_dlsym(library, "ggml_get_name"), tensor)).
 If not (name is ptr_to_str(the item 2 of state)).
 If ask is not 0, give back 0.
 Give back 1.
@@ -19,24 +19,24 @@ Let changed be set_list(state, 5, 1).
 Give back 0.
 Done.
 Let type_storage be [0].
-Let copied be ep_dlcall3(ep_dlsym(system, "memcpy"), get_list_data_ptr(type_storage), tensor, 4).
-If the first item of type_storage is not 0 or ep_dlcall1(ep_dlsym(library, "ggml_is_contiguous"), tensor) is 0.
+Let copied be ep_dlcall3(echo_dlsym(system, "memcpy"), get_list_data_ptr(type_storage), tensor, 4).
+If the first item of type_storage is not 0 or ep_dlcall1(echo_dlsym(library, "ggml_is_contiguous"), tensor) is 0.
 Let changed be set_list(state, 5, 1).
 Give back 0.
 Done.
 Let dimensions be research_native_words(4).
-Change copied to ep_dlcall3(ep_dlsym(system, "memcpy"), get_list_data_ptr(dimensions), tensor + 16, 32).
-Let bytes be ep_dlcall1(ep_dlsym(library, "ggml_nbytes"), tensor).
+Change copied to ep_dlcall3(echo_dlsym(system, "memcpy"), get_list_data_ptr(dimensions), tensor + 16, 32).
+Let bytes be ep_dlcall1(echo_dlsym(library, "ggml_nbytes"), tensor).
 If bytes is less than 1.
 Let changed be set_list(state, 5, 1).
 Give back 0.
 Done.
-Let storage be ep_dlcall1(ep_dlsym(system, "malloc"), bytes).
+Let storage be ep_dlcall1(echo_dlsym(system, "malloc"), bytes).
 If storage is 0.
 Let changed be set_list(state, 5, 1).
 Give back 0.
 Done.
-Let ignored be ep_dlcall4(ep_dlsym(library, "ggml_backend_tensor_get"), tensor, storage, 0, bytes).
+Let ignored be ep_dlcall4(echo_dlsym(library, "ggml_backend_tensor_get"), tensor, storage, 0, bytes).
 Let descriptor be file_stage_open(system, ptr_to_str(the item 3 of state)).
 Let failure be 1.
 If descriptor is at least 0.
@@ -44,7 +44,7 @@ Change failure to file_stage_write(system, descriptor, storage, bytes).
 Let closed be file_stage_finish(system, descriptor).
 Increase failure by closed.
 Done.
-Change ignored to ep_dlcall1(ep_dlsym(system, "free"), storage).
+Change ignored to ep_dlcall1(echo_dlsym(system, "free"), storage).
 Let changed be set_list(state, 4, 1).
 Change changed to set_list(state, 5, failure).
 Change changed to set_list(state, 6, dimensions).
@@ -63,25 +63,25 @@ Let library be ep_dlopen(directory joined with "/libllama.dylib").
 Let system be ep_dlopen("/usr/lib/libSystem.B.dylib").
 Let ffi be research_ffi_open().
 If library is 0 or system is 0 or ffi is 0, give back 1.
-Let ignored be ep_dlcall1(ep_dlsym(library, "ggml_backend_load_all_from_path"), str_to_ptr(directory)).
-Change ignored to ep_dlcall0(ep_dlsym(library, "llama_backend_init")).
+Let ignored be ep_dlcall1(echo_dlsym(library, "ggml_backend_load_all_from_path"), str_to_ptr(directory)).
+Change ignored to ep_dlcall0(echo_dlsym(library, "llama_backend_init")).
 Let pointer be research_ffi_type(ffi, "pointer").
 Let integer be research_ffi_type(ffi, "sint32").
 Let model_type be research_llama_model_type(ffi).
 Let model_offsets be research_ffi_offsets(ffi, model_type).
-Let model_params be research_ffi_invoke(ffi, ep_dlsym(library, "llama_model_default_params"), research_ffi_pointer(model_type), an empty list, an empty list).
+Let model_params be research_ffi_invoke(ffi, echo_dlsym(library, "llama_model_default_params"), research_ffi_pointer(model_type), an empty list, an empty list).
 If model_params is 0 or model_offsets is 0, give back 1.
 Let base be get_list_data_ptr(model_params).
 Change ignored to research_native_write(system, base + the item 2 of model_offsets, -1, 4).
 Change ignored to research_native_write(system, base + the item 4 of model_offsets, 1, 4).
 Change ignored to research_native_write(system, base + the item 5 of model_offsets, 0, 4).
 Let path be [str_to_ptr(get_argument(2))].
-Let loaded be research_ffi_invoke(ffi, ep_dlsym(library, "llama_model_load_from_file"), pointer, [pointer, research_ffi_pointer(model_type)], [get_list_data_ptr(path), base]).
+Let loaded be research_ffi_invoke(ffi, echo_dlsym(library, "llama_model_load_from_file"), pointer, [pointer, research_ffi_pointer(model_type)], [get_list_data_ptr(path), base]).
 If loaded is 0 or the first item of loaded is 0, give back 1.
 Let model be the first item of loaded.
-Let vocab be ep_dlcall1(ep_dlsym(library, "llama_model_get_vocab"), model).
+Let vocab be ep_dlcall1(echo_dlsym(library, "llama_model_get_vocab"), model).
 Let prompt be ptr_to_str(read_file(get_argument(3))).
-Let tokenize be ep_dlsym(library, "llama_tokenize").
+Let tokenize be echo_dlsym(library, "llama_tokenize").
 Let required be socket_signed_result(ep_dlcall7(tokenize, vocab, str_to_ptr(prompt), string_length(prompt), 0, 0, 1, 1)).
 If required is at least 0, give back 1.
 Let count be 0 - required.
@@ -91,7 +91,7 @@ Give back 1.
 Done.
 Let context_type be research_llama_context_type(ffi).
 Let offsets be research_ffi_offsets(ffi, context_type).
-Let params be research_ffi_invoke(ffi, ep_dlsym(library, "llama_context_default_params"), research_ffi_pointer(context_type), an empty list, an empty list).
+Let params be research_ffi_invoke(ffi, echo_dlsym(library, "llama_context_default_params"), research_ffi_pointer(context_type), an empty list, an empty list).
 If params is 0 or offsets is 0, give back 1.
 Let state be [echo_any(library), echo_any(system), echo_any(get_argument(4)), echo_any(get_argument(5)), echo_any(0), echo_any(0), echo_any(0), echo_any(0)].
 Let callback be research_capture_callback.
@@ -102,17 +102,17 @@ Change ignored to research_native_write(system, base + the item 2 of offsets, co
 Change ignored to research_native_write(system, base + the item 22 of offsets, callback, 8).
 Change ignored to research_native_write(system, base + the item 23 of offsets, state, 8).
 Let model_pointer be [model].
-Let created be research_ffi_invoke(ffi, ep_dlsym(library, "llama_init_from_model"), pointer, [pointer, research_ffi_pointer(context_type)], [get_list_data_ptr(model_pointer), base]).
+Let created be research_ffi_invoke(ffi, echo_dlsym(library, "llama_init_from_model"), pointer, [pointer, research_ffi_pointer(context_type)], [get_list_data_ptr(model_pointer), base]).
 If created is 0 or the first item of created is 0, give back 1.
 Let context be the first item of created.
 Let batch_type be research_llama_batch_type(ffi).
 Let token_pointer be [get_list_data_ptr(tokens)].
 Let token_count be [count].
-Let batch be research_ffi_invoke(ffi, ep_dlsym(library, "llama_batch_get_one"), research_ffi_pointer(batch_type), [pointer, integer], [get_list_data_ptr(token_pointer), get_list_data_ptr(token_count)]).
+Let batch be research_ffi_invoke(ffi, echo_dlsym(library, "llama_batch_get_one"), research_ffi_pointer(batch_type), [pointer, integer], [get_list_data_ptr(token_pointer), get_list_data_ptr(token_count)]).
 Let context_pointer be [context].
-Let decoded be research_ffi_invoke(ffi, ep_dlsym(library, "llama_decode"), integer, [pointer, research_ffi_pointer(batch_type)], [get_list_data_ptr(context_pointer), get_list_data_ptr(batch)]).
-Change ignored to ep_dlcall1(ep_dlsym(library, "llama_free"), context).
-Change ignored to ep_dlcall1(ep_dlsym(library, "llama_model_free"), model).
+Let decoded be research_ffi_invoke(ffi, echo_dlsym(library, "llama_decode"), integer, [pointer, research_ffi_pointer(batch_type)], [get_list_data_ptr(context_pointer), get_list_data_ptr(batch)]).
+Change ignored to ep_dlcall1(echo_dlsym(library, "llama_free"), context).
+Change ignored to ep_dlcall1(echo_dlsym(library, "llama_model_free"), model).
 If decoded is 0 or the first item of decoded is not 0 or the item 4 of state is not 1 or the item 5 of state is not 0.
 Say "FAIL: native decode/capture did not complete".
 Give back 1.

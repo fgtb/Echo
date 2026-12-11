@@ -75,6 +75,7 @@ If string_length(expected) is not 64 or not (archive_list_text(binary, 0) is "ve
 Give back history_status("audio-decoder-integrity-failed").
 Done.
 Let system be ep_dlopen("/usr/lib/libSystem.B.dylib").
+If system is 0, give back history_status("audio-stage-unavailable").
 Let root be workspace_root_open(system, directory_path).
 Let name be "audio-" joined with ptr_to_str(ep_uuid_v4()).
 Let directory be workspace_directory_open(system, root, name, 1).
@@ -89,6 +90,10 @@ Change closed to net_close(directory).
 Give back history_status("audio-source-integrity-failed").
 Done.
 Change system to ep_dlopen("/usr/lib/libSystem.B.dylib").
+If system is 0.
+Change closed to net_close(directory).
+Give back history_status("audio-log-unavailable").
+Done.
 Let output be workspace_file_open(system, directory, "stdout", 1).
 Let errors be workspace_file_open(system, directory, "stderr", 1).
 Change closed to ep_dlclose(system).
@@ -108,6 +113,7 @@ Change added to append_list(arguments, "-D").
 Change added to append_list(arguments, job_parameter).
 Change added to append_list(arguments, "-p").
 Change added to append_list(arguments, sandbox).
+Change added to append_list(arguments, "--").
 Change added to append_list(arguments, executable).
 Change added to append_list(arguments, "-nostdin").
 Change added to append_list(arguments, "-v").

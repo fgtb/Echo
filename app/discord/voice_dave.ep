@@ -1,4 +1,5 @@
 Use "../research/native_ffi".
+Use "../retained_text".
 
 # Host-pinned native library only; never exposed as a model-supplied path.
 # Session owns its library reference. Returned blobs own copied bytes, so they
@@ -9,11 +10,11 @@ Let library be the first item of state.
 Let session be the item 1 of state.
 If library is 0, give back 1.
 If session is not 0.
-Let destroyed be ep_dlcall1(ep_dlsym(library, "daveSessionDestroy"), session).
+Let destroyed be ep_dlcall1(echo_dlsym(library, "daveSessionDestroy"), session).
 Done.
 Let callbacks be the item 2 of state.
-Let released be ep_dlcall1(ep_dlsym(callbacks, "echo_voice_failure_state_destroy"), the item 3 of state).
-Let dropped be ep_dlcall0(ep_dlsym(callbacks, "echo_voice_logging_drop")).
+Let released be ep_dlcall1(echo_dlsym(callbacks, "echo_voice_failure_state_destroy"), the item 3 of state).
+Let dropped be ep_dlcall0(echo_dlsym(callbacks, "echo_voice_logging_drop")).
 Let changed be set_list(state, 1, 0).
 Change changed to set_list(state, 0, 0).
 Change changed to set_list(state, 2, 0).
@@ -56,12 +57,12 @@ If library is 0, give back 0.
 Let required be an empty list.
 Change required to ["daveMaxSupportedProtocolVersion", "daveSessionCreate", "daveSessionDestroy", "daveSessionInit", "daveSessionGetProtocolVersion", "daveSessionGetMarshalledKeyPackage", "daveFree", "daveSetLogSinkCallback", "daveSessionSetExternalSender", "daveSessionProcessProposals", "daveSessionProcessCommit", "daveSessionProcessWelcome", "daveCommitResultGetRosterMemberIds", "daveCommitResultDestroy", "daveCommitResultIsFailed", "daveCommitResultIsIgnored", "daveWelcomeResultGetRosterMemberIds", "daveWelcomeResultDestroy"].
 For each name in required.
-If ep_dlsym(library, ptr_to_str(name)) is 0.
+If echo_dlsym(library, ptr_to_str(name)) is 0.
 Let closed be ep_dlclose(library).
 Give back 0.
 Done.
 Done.
-Let maximum be ep_dlcall0(ep_dlsym(library, "daveMaxSupportedProtocolVersion")).
+Let maximum be ep_dlcall0(echo_dlsym(library, "daveMaxSupportedProtocolVersion")).
 If version is greater than maximum.
 Let closed be ep_dlclose(library).
 Give back 0.
@@ -74,25 +75,25 @@ Done.
 Let callback_names be an empty list.
 Change callback_names to ["echo_voice_failure_state_create", "echo_voice_failure_state_destroy", "echo_voice_failure_count", "echo_voice_failure_callback", "echo_voice_logging_hold", "echo_voice_logging_drop"].
 For each name in callback_names.
-If ep_dlsym(callbacks, ptr_to_str(name)) is 0.
+If echo_dlsym(callbacks, ptr_to_str(name)) is 0.
 Let closed be ep_dlclose(callbacks).
 Change closed to ep_dlclose(library).
 Give back 0.
 Done.
 Done.
-Let failure_state be ep_dlcall0(ep_dlsym(callbacks, "echo_voice_failure_state_create")).
+Let failure_state be ep_dlcall0(echo_dlsym(callbacks, "echo_voice_failure_state_create")).
 If failure_state is 0.
 Let closed be ep_dlclose(callbacks).
 Change closed to ep_dlclose(library).
 Give back 0.
 Done.
-If ep_dlcall1(ep_dlsym(callbacks, "echo_voice_logging_hold"), ep_dlsym(library, "daveSetLogSinkCallback")) is not 1.
-Let released be ep_dlcall1(ep_dlsym(callbacks, "echo_voice_failure_state_destroy"), failure_state).
+If ep_dlcall1(echo_dlsym(callbacks, "echo_voice_logging_hold"), echo_dlsym(library, "daveSetLogSinkCallback")) is not 1.
+Let released be ep_dlcall1(echo_dlsym(callbacks, "echo_voice_failure_state_destroy"), failure_state).
 Let closed be ep_dlclose(callbacks).
 Change closed to ep_dlclose(library).
 Give back 0.
 Done.
-Let session be ep_dlcall4(ep_dlsym(library, "daveSessionCreate"), 0, 0, ep_dlsym(callbacks, "echo_voice_failure_callback"), failure_state).
+Let session be ep_dlcall4(echo_dlsym(library, "daveSessionCreate"), 0, 0, echo_dlsym(callbacks, "echo_voice_failure_callback"), failure_state).
 Let state be an empty list.
 Let added be append_list(state, library).
 Change added to append_list(state, session).
@@ -102,8 +103,8 @@ If session is 0.
 Let closed be discord_dave_close(state).
 Give back 0.
 Done.
-Let initialized be ep_dlcall4(ep_dlsym(library, "daveSessionInit"), session, version, group, str_to_ptr(user)).
-If ep_dlcall1(ep_dlsym(library, "daveSessionGetProtocolVersion"), session) is not version or discord_dave_failures(state) is not 0.
+Let initialized be ep_dlcall4(echo_dlsym(library, "daveSessionInit"), session, version, group, str_to_ptr(user)).
+If ep_dlcall1(echo_dlsym(library, "daveSessionGetProtocolVersion"), session) is not version or discord_dave_failures(state) is not 0.
 Let closed be discord_dave_close(state).
 Give back 0.
 Done.
@@ -114,7 +115,7 @@ To discord_dave_failures with state (List) returning Number.
 If state is 0 or the length of state is not 4 or the item 2 of state is 0.
 Give back -1.
 Done.
-Give back ep_dlcall1(ep_dlsym(the item 2 of state, "echo_voice_failure_count"), the item 3 of state).
+Give back ep_dlcall1(echo_dlsym(the item 2 of state, "echo_voice_failure_count"), the item 3 of state).
 Done.
 
 To discord_voice_blob_release with blob (List) returning Number.
@@ -134,17 +135,17 @@ If discord_dave_failures(state) is not 0, give back 0.
 Let library be the first item of state.
 Let pointer be research_native_words(1).
 Let size be research_native_words(1).
-Let fetched be ep_dlcall3(ep_dlsym(library, "daveSessionGetMarshalledKeyPackage"), the item 1 of state, get_list_data_ptr(pointer), get_list_data_ptr(size)).
+Let fetched be ep_dlcall3(echo_dlsym(library, "daveSessionGetMarshalledKeyPackage"), the item 1 of state, get_list_data_ptr(pointer), get_list_data_ptr(size)).
 Let raw be the first item of pointer.
 Let count be the first item of size.
 If raw is 0, give back 0.
 If count is less than 1 or count is greater than 1048576 or discord_dave_failures(state) is not 0.
-Let released be ep_dlcall1(ep_dlsym(library, "daveFree"), raw).
+Let released be ep_dlcall1(echo_dlsym(library, "daveFree"), raw).
 Give back 0.
 Done.
 Let copied be alloc_bytes(count).
 If copied is 0.
-Let released be ep_dlcall1(ep_dlsym(library, "daveFree"), raw).
+Let released be ep_dlcall1(echo_dlsym(library, "daveFree"), raw).
 Give back 0.
 Done.
 Let index be 0.
@@ -152,7 +153,7 @@ Repeat while index is less than count.
 Let written be poke_byte(copied, index, peek_byte(raw, index)).
 Increase index by 1.
 Done.
-Let released be ep_dlcall1(ep_dlsym(library, "daveFree"), raw).
+Let released be ep_dlcall1(echo_dlsym(library, "daveFree"), raw).
 Let blob be an empty list.
 Let added be append_list(blob, copied).
 Change added to append_list(blob, count).

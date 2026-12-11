@@ -1,11 +1,12 @@
 Use "protected_path".
 Use "../archive/event_store".
+Use "../retained_text".
 
 # The controller's mutable archive is separate from the runtime archive. Its
 # directory and every SQLite file must be root-only, not merely root-writable.
 To controller_private_inode with library (Number), descriptor (Number), and directory (Number) returning Number.
 If protected_inode_owned(library, descriptor, directory) is 0, give back 0.
-Let inspect be ep_dlsym(library, "fstat").
+Let inspect be echo_dlsym(library, "fstat").
 Let information be an empty list.
 Let index be 0.
 Repeat while index is less than 18.
@@ -22,7 +23,7 @@ Done.
 # Validate an optional journal inode without following links. Absence is valid;
 # unreadability, hard links, ACL grants and any other error are not absence.
 To controller_ledger_sidecar with library (Number), directory (Number), and name (Text) returning Number.
-Let open_at be ep_dlsym(library, "openat").
+Let open_at be echo_dlsym(library, "openat").
 Let descriptor be socket_signed_result(ep_dlcall3(open_at, directory, str_to_ptr(name), 16777476)).
 If descriptor is less than 0, give back socket_errno(library) is 2.
 Let valid be controller_private_inode(library, descriptor, 0).

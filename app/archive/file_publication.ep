@@ -1,11 +1,12 @@
 Use "file_stage".
+Use "../retained_text".
 
 # Host-controlled paths only. Permanent reservations serialize cooperating Echo
 # publishers on APFS and ExFAT. Failed attempts retain evidence for inspection.
 # This does not exclude unrelated processes with write access to these paths.
 To file_publication_reserve with system (Number) and path (Text) returning Number.
 Let reservation be path joined with ".reservation".
-If ep_dlcall2(ep_dlsym(system, "mkdir"), str_to_ptr(reservation), 448) is not 0.
+If ep_dlcall2(echo_dlsym(system, "mkdir"), str_to_ptr(reservation), 448) is not 0.
 Give back 1.
 Done.
 Let existing be an empty list.
@@ -14,7 +15,7 @@ Repeat while index is less than 18.
 Let added be append_list(existing, 0).
 Increase index by 1.
 Done.
-Let inspect be ep_dlsym(system, "lstat").
+Let inspect be echo_dlsym(system, "lstat").
 If ep_dlcall2(inspect, str_to_ptr(path), get_list_data_ptr(existing)) is 0 or socket_errno(system) is not 2.
 Give back 1.
 Done.
@@ -28,7 +29,7 @@ Repeat while index is less than 18.
 Let added be append_list(existing, 0).
 Increase index by 1.
 Done.
-Let inspect be ep_dlsym(system, "lstat").
+Let inspect be echo_dlsym(system, "lstat").
 Let publish be ep_dlsym(system, "renamex_np").
 Let renamed be -1.
 If publish is not 0.
@@ -39,7 +40,7 @@ If socket_errno(system) is not 45, give back 1.
 If ep_dlcall2(inspect, str_to_ptr(path), get_list_data_ptr(existing)) is 0 or socket_errno(system) is not 2.
 Give back 1.
 Done.
-If ep_dlcall2(ep_dlsym(system, "rename"), str_to_ptr(temporary), str_to_ptr(path)) is not 0.
+If ep_dlcall2(echo_dlsym(system, "rename"), str_to_ptr(temporary), str_to_ptr(path)) is not 0.
 Give back 1.
 Done.
 Done.
@@ -53,7 +54,7 @@ If slash is less than 1, give back 1.
 Let parent be ptr_to_str(substring(path, 0, slash)).
 Let directory be native_open_mode(system, parent, 554696704, 0).
 If directory is less than 0, give back 1.
-Let flushed be ep_dlcall1(ep_dlsym(system, "fsync"), directory).
+Let flushed be ep_dlcall1(echo_dlsym(system, "fsync"), directory).
 Let closed be net_close(directory).
 If flushed is not 0 or closed is not 0.
 Say "Publication directory flush did not complete".

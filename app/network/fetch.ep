@@ -11,7 +11,9 @@ If descriptor is less than 0, give back 1.
 Let result be file_stage_write(library, descriptor, str_to_ptr(text), string_length(text)).
 Let closed be file_stage_finish(library, descriptor).
 If result is not 0 or closed is not 0, give back 1.
-Give back ep_dlcall1(ep_dlsym(library, "fsync"), directory).
+Let fsync_fn be ep_dlsym(library, "fsync").
+If fsync_fn is 0, give back 1.
+Give back ep_dlcall1(fsync_fn, directory).
 Done.
 
 # Private helper directory supplied by the trusted caller. Never a model path.
@@ -132,6 +134,10 @@ Let redirect be provider_value(tokens, provider_member(tokens, 0, "redirect")).
 Let code be string_to_int(provider_value(tokens, provider_member(tokens, 0, "http_status"))).
 If string_length(redirect) is 0 or not (code is 301 or else code is 302 or else code is 303 or else code is 307 or else code is 308).
 If code is at least 400, change status to "http-error".
+Stop.
+Done.
+If ordinal is greater than 10.
+Change status to "too-many-redirects".
 Stop.
 Done.
 Change base to url.

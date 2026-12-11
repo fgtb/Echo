@@ -184,6 +184,22 @@ If archive_list_text(row, 0) is "found", give back archive_list_text(row, 1).
 Give back "{}".
 Done.
 
+To sft_escape_like with raw (Text) returning Text.
+Let out be create_builder().
+Let n be string_length(raw).
+Let ptr be str_to_ptr(raw).
+Let i be 0.
+Repeat while i is less than n.
+Let b be peek_byte(ptr, i).
+If b is 92 or b is 37 or b is 95.
+Let esc be builder_append(out, "\\").
+Done.
+Let ch_add be builder_append(out, ptr_to_str(substring(raw, i, 1))).
+Increase i by 1.
+Done.
+Give back ptr_to_str(builder_to_string(out)).
+Done.
+
 To sft_exec_search with database (Number), sdb (Number), and tokens (List) returning Text.
 Let index be 1.
 Repeat while not (provider_kind(tokens, index) is "}").
@@ -211,8 +227,9 @@ Let lean_s be int_to_string(lean_only).
 Let lim_s be int_to_string(limit).
 
 # Signal 1: Exact / prefix claim ID match
+Let like_query be sft_escape_like(query).
 Let exact_json be "[]".
-Let exact_row be history_collect_one(checkpoint_prepare(sdb, "SELECT COALESCE(json_group_array(json_object('kind','claim','item_id',claim_id,'rank',rn)),'[]') FROM (SELECT claim_id,ROW_NUMBER() OVER (ORDER BY CASE WHEN UPPER(claim_id)=UPPER(?1) THEN 0 ELSE 1 END,claim_id) AS rn FROM sft_claims WHERE (UPPER(claim_id)=UPPER(?1) OR UPPER(claim_id) LIKE '%'||UPPER(?1)||'%') AND (?2='' OR UPPER(branch)=UPPER(?2)) AND (CAST(?3 AS INTEGER)=0 OR lean_status='complete') LIMIT 12);", [query, branch, lean_s])).
+Let exact_row be history_collect_one(checkpoint_prepare(sdb, "SELECT COALESCE(json_group_array(json_object('kind','claim','item_id',claim_id,'rank',rn)),'[]') FROM (SELECT claim_id,ROW_NUMBER() OVER (ORDER BY CASE WHEN UPPER(claim_id)=UPPER(?1) THEN 0 ELSE 1 END,claim_id) AS rn FROM sft_claims WHERE (UPPER(claim_id)=UPPER(?1) OR UPPER(claim_id) LIKE '%'||UPPER(?4)||'%' ESCAPE '\\') AND (?2='' OR UPPER(branch)=UPPER(?2)) AND (CAST(?3 AS INTEGER)=0 OR lean_status='complete') LIMIT 12);", [query, branch, lean_s, like_query])).
 If archive_list_text(exact_row, 0) is "found".
 Change exact_json to archive_list_text(exact_row, 1).
 Done.

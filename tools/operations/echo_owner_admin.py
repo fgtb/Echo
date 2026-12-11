@@ -5,20 +5,86 @@ P=pathlib.Path
 ROOT=P('/Library/Application Support/EchoRSI')
 HOME=ROOT/'administration'
 ENV={'PATH':'/usr/bin:/bin:/usr/sbin:/sbin','HOME':'/var/root'}
-SERVICES=('web','agent','activity','queue_controls','gateway','actions','interaction_ack','rsi-controller','tool-registry','primary','embedding','omni','speech','proxy')
+SERVICES=('web','agent','activity','queue_controls','gateway','actions','interaction_ack','rsi-controller','tool-registry','self-monitor','primary','embedding','omni','speech','proxy')
 def fail(message): raise RuntimeError(message)
-def regular(path):
- fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)
+def regular(path,max_bytes=64*1024*1024):
+ flags=os.O_RDONLY|os.O_NOFOLLOW
+ if hasattr(os,'O_CLOEXEC'):flags|=os.O_CLOEXEC
+ fd=os.open(path,flags)
  with os.fdopen(fd,'rb') as f:
   if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):fail('Not a regular file')
-  return f.read()
-def publish(directory,name,data):
- fd,tmp=tempfile.mkstemp(prefix='.echo-admin-',dir=str(directory))
+  data=f.read(max_bytes+1)
+  if len(data)>max_bytes:fail('Regular file exceeds maximum allowed size')
+  return data
+def open_stage(stage):
+ stage=P(stage)
+ if not stage.is_absolute() or stage.resolve()!=stage:fail('Package must be canonical and owned by the authorized local user')
+ uid=int(os.environ['SUDO_UID'])
+ flags=os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW
+ if hasattr(os,'O_CLOEXEC'):flags|=os.O_CLOEXEC
+ stage_fd=os.open(stage,flags)
  try:
-  with os.fdopen(fd,'wb') as f:f.write(data);f.flush();os.fsync(f.fileno())
-  os.chmod(tmp,0o644);os.replace(tmp,directory/name)
+  st=os.fstat(stage_fd)
+  if st.st_uid!=uid:fail('Package must be canonical and owned by the authorized local user')
+  if st.st_mode & 0o022:fail('Package must not be writable by other accounts')
+  lst=os.lstat(stage)
+  if not stat.S_ISDIR(lst.st_mode) or (lst.st_dev,lst.st_ino)!=(st.st_dev,st.st_ino):fail('Package must be canonical and owned by the authorized local user')
+ except Exception:
+  os.close(stage_fd)
+  raise
+ return stage,stage_fd
+def regular_at(dir_fd,rel,max_bytes=64*1024*1024):
+ p=P(rel)
+ if p.is_absolute() or not p.parts or any(part in ('','.','..') for part in p.parts):fail('Indirect package path')
+ cur_fd=dir_fd
+ opened=[]
+ try:
+  dflags=os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW
+  fflags=os.O_RDONLY|os.O_NOFOLLOW
+  if hasattr(os,'O_CLOEXEC'):
+   dflags|=os.O_CLOEXEC;fflags|=os.O_CLOEXEC
+  for part in p.parts[:-1]:
+   nxt=os.open(part,dflags,dir_fd=cur_fd)
+   opened.append(nxt)
+   cur_fd=nxt
+  fd=os.open(p.parts[-1],fflags,dir_fd=cur_fd)
+  with os.fdopen(fd,'rb') as f:
+   if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):fail('Not a regular file')
+   data=f.read(max_bytes+1)
+   if len(data)>max_bytes:fail('Regular file exceeds maximum allowed size')
+   return data
  finally:
-  if os.path.exists(tmp):os.unlink(tmp)
+  for dfd in reversed(opened):os.close(dfd)
+def publish_at(dir_fd,name,data,uid=None,gid=None):
+ if '/' in name or name in ('','.','..'):fail('Invalid publish filename')
+ flags=os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW
+ if hasattr(os,'O_CLOEXEC'):flags|=os.O_CLOEXEC
+ tmp=None;fd=None
+ for _ in range(16):
+  candidate='.echo-admin-'+os.urandom(8).hex()
+  try:
+   fd=os.open(candidate,flags,0o644,dir_fd=dir_fd)
+   tmp=candidate
+   break
+  except FileExistsError:continue
+ if fd is None:fail('Unable to allocate temporary file')
+ try:
+  with os.fdopen(fd,'wb') as f:
+   f.write(data);f.flush();os.fsync(f.fileno())
+   os.fchmod(f.fileno(),0o644)
+   if uid is not None and gid is not None:os.fchown(f.fileno(),uid,gid)
+  os.replace(tmp,name,src_dir_fd=dir_fd,dst_dir_fd=dir_fd)
+  tmp=None
+ finally:
+  if tmp is not None:
+   try:os.unlink(tmp,dir_fd=dir_fd)
+   except OSError:pass
+def publish(directory,name,data):
+ flags=os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW
+ if hasattr(os,'O_CLOEXEC'):flags|=os.O_CLOEXEC
+ dir_fd=os.open(directory,flags)
+ try:publish_at(dir_fd,name,data)
+ finally:os.close(dir_fd)
 def service(verb,name):
  if name not in SERVICES:fail('Unknown Echo service')
  target='system/local.echo.'+name
@@ -29,51 +95,56 @@ def service(verb,name):
  return subprocess.run(args,env=ENV).returncode
 
 def prepare(stage):
- stage=P(stage)
- if not stage.is_absolute() or stage.resolve()!=stage or stage.stat().st_uid!=int(os.environ['SUDO_UID']):fail('Package must be canonical and owned by the authorized local user')
- if stage.stat().st_mode & 0o022:fail('Package must not be writable by other accounts')
- raw=regular(stage/'package.json');spec=json.loads(raw)
- if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,100}',spec['release']):fail('Invalid release name')
- runtime=P(spec['runtime'])
- config=json.loads((HOME/'policy.json').read_bytes())
- if str(runtime)!=config['runtime']:fail('Different Echo runtime')
- for key in ('vault_root','spool_root'):
-  if key in spec and spec[key] not in config['storage_roots']:fail('Unregistered Echo storage root')
- if spec.get('mail_installation') and spec['mail_installation']['mail_root'] not in config['storage_roots']:fail('Unregistered Echo mailbox root')
- snapshot=P(tempfile.mkdtemp(prefix='package-',dir=str(HOME/'work')))
- def copy(rel,pin=None):
-  p=P(rel)
-  if p.is_absolute() or '..' in p.parts or (stage/p).resolve()!=stage/p:fail('Indirect package path')
-  data=regular(stage/p)
-  if pin and hashlib.sha256(data).hexdigest()!=pin:fail('Package hash mismatch: '+rel)
-  dst=snapshot/p;dst.parent.mkdir(parents=True,exist_ok=True);dst.write_bytes(data);dst.chmod(0o444)
- for rel,pin in spec['files'].items():
-  p=P(rel)
-  if p.is_absolute() or '..' in p.parts or rel in ('','.') or not re.fullmatch(r'[A-Za-z0-9_./-]+',rel):fail('Invalid release path')
-  if len(p.parts)==1 and rel not in config['artifacts'] and rel!='client.js':fail('Unknown application artifact')
-  if len(p.parts)>1 and p.parts[0] not in ('app','tests','assets'):fail('Unknown application directory')
-  copy('files/'+rel,pin)
- if not set(spec['executables']).issubset(set(spec['files']) & set(config['artifacts'])):fail('Invalid executable set')
- copy('test-receipt.json')
- for key,module in [('tool_installation','tool_installation.py'),('research_catalog','research_installation.py'),('mail_installation','gmail_installation.py')]:
-  if spec.get(key):
-   trusted=(HOME/module).read_bytes()
-   if hashlib.sha256(trusted).hexdigest()!=spec[key]['module_sha256']:fail('Installer module is not enrolled')
-   (snapshot/module).write_bytes(trusted)
- if spec.get('research_catalog'):copy('research-catalog.json',spec['research_catalog']['sha256'])
- if spec.get('tool_installation'):
-  settings=spec['tool_installation'];copy('tool-fixture/package.json',settings['fixture_manifest_sha256'])
-  fixture=json.loads((snapshot/'tool-fixture/package.json').read_bytes())
-  expected={'tool_registration_controller','tool_registry_check','test_registered_workflow','execute_guardian','tool_behavior_probe','tool_behavior_probe.ep'}
-  if set(fixture['files'])!=expected:fail('Invalid tool fixture')
-  for rel,item in fixture['files'].items():copy('tool-fixture/'+rel,item['sha256'])
-  trusted=(HOME/'qualify-tool-registration.py').read_bytes()
-  if hashlib.sha256(trusted).hexdigest()!=settings['fixture_installer_sha256']:fail('Tool installer is not enrolled')
-  (snapshot/'tool-fixture/qualify-tool-registration.py').write_bytes(trusted)
- (snapshot/'package.json').write_bytes(raw)
- # Installer code is root-owned. Never execute a script supplied by the package.
- shutil.copyfile(HOME/'install-root.py',snapshot/'install-root.py')
- return stage,snapshot
+ stage,stage_fd=open_stage(stage)
+ snapshot=None
+ try:
+  raw=regular_at(stage_fd,'package.json');spec=json.loads(raw)
+  if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,100}',spec['release']):fail('Invalid release name')
+  runtime=P(spec['runtime'])
+  config=json.loads((HOME/'policy.json').read_bytes())
+  if str(runtime)!=config['runtime']:fail('Different Echo runtime')
+  for key in ('vault_root','spool_root'):
+   if key in spec and spec[key] not in config['storage_roots']:fail('Unregistered Echo storage root')
+  if spec.get('mail_installation') and spec['mail_installation']['mail_root'] not in config['storage_roots']:fail('Unregistered Echo mailbox root')
+  snapshot=P(tempfile.mkdtemp(prefix='package-',dir=str(HOME/'work')))
+  def copy(rel,pin=None):
+   p=P(rel)
+   if p.is_absolute() or '..' in p.parts:fail('Indirect package path')
+   data=regular_at(stage_fd,rel)
+   if pin and hashlib.sha256(data).hexdigest()!=pin:fail('Package hash mismatch: '+rel)
+   dst=snapshot/p;dst.parent.mkdir(parents=True,exist_ok=True);dst.write_bytes(data);dst.chmod(0o444)
+  for rel,pin in spec['files'].items():
+   p=P(rel)
+   if p.is_absolute() or '..' in p.parts or rel in ('','.') or not re.fullmatch(r'[A-Za-z0-9_./-]+',rel):fail('Invalid release path')
+   if len(p.parts)==1 and rel not in config['artifacts'] and rel!='client.js':fail('Unknown application artifact')
+   if len(p.parts)>1 and p.parts[0] not in ('app','tests','assets'):fail('Unknown application directory')
+   copy('files/'+rel,pin)
+  if not set(spec['executables']).issubset(set(spec['files']) & set(config['artifacts'])):fail('Invalid executable set')
+  copy('test-receipt.json')
+  for key,module in [('tool_installation','tool_installation.py'),('research_catalog','research_installation.py'),('mail_installation','gmail_installation.py'),('self_monitor','self_monitor_installation.py')]:
+   if spec.get(key):
+    trusted=(HOME/module).read_bytes()
+    if hashlib.sha256(trusted).hexdigest()!=spec[key]['module_sha256']:fail('Installer module is not enrolled')
+    (snapshot/module).write_bytes(trusted)
+  if spec.get('research_catalog'):copy('research-catalog.json',spec['research_catalog']['sha256'])
+  if spec.get('tool_installation'):
+   settings=spec['tool_installation'];copy('tool-fixture/package.json',settings['fixture_manifest_sha256'])
+   fixture=json.loads((snapshot/'tool-fixture/package.json').read_bytes())
+   expected={'tool_registration_controller','tool_registry_check','test_registered_workflow','execute_guardian','tool_behavior_probe','tool_behavior_probe.ep'}
+   if set(fixture['files'])!=expected:fail('Invalid tool fixture')
+   for rel,item in fixture['files'].items():copy('tool-fixture/'+rel,item['sha256'])
+   trusted=(HOME/'qualify-tool-registration.py').read_bytes()
+   if hashlib.sha256(trusted).hexdigest()!=settings['fixture_installer_sha256']:fail('Tool installer is not enrolled')
+   (snapshot/'tool-fixture/qualify-tool-registration.py').write_bytes(trusted)
+  (snapshot/'package.json').write_bytes(raw)
+  # Installer code is root-owned. Never execute a script supplied by the package.
+  shutil.copyfile(HOME/'install-root.py',snapshot/'install-root.py')
+  if (HOME/'qol_notice.py').exists():shutil.copyfile(HOME/'qol_notice.py',snapshot/'qol_notice.py')
+  return stage,stage_fd,snapshot
+ except Exception:
+  if snapshot is not None:shutil.rmtree(snapshot,ignore_errors=True)
+  os.close(stage_fd)
+  raise
 
 
 def private_json(path,value):
@@ -87,11 +158,28 @@ def private_bytes(path,data):
  finally:
   if os.path.exists(tmp):os.unlink(tmp)
 
+def validate_receipt_path(receipt):
+ if not isinstance(receipt,str) or not receipt:fail('Invalid owner-pin receipt path')
+ rp=P(receipt)
+ if not rp.is_absolute() or '..' in rp.parts:fail('Invalid owner-pin receipt path')
+ work=HOME/'work'
+ if work.is_symlink() or not work.is_dir():fail('Invalid owner-pin work directory')
+ work_real=work.resolve()
+ if rp.parent==work or rp.parent.resolve()==work_real:
+  if rp.is_symlink():fail('Invalid owner-pin receipt path')
+  return rp
+ if rp.parent.parent==work or rp.parent.parent.resolve()==work_real:
+  if rp.parent.is_symlink() or not rp.parent.is_dir() or rp.is_symlink():fail('Invalid owner-pin receipt path')
+  if rp.name!='owner-pin-update.json':fail('Invalid owner-pin receipt path')
+  return rp
+ fail('Owner-pin receipt path escapes work directory')
+
 def owner_pin_recover():
  record=HOME/'owner-pin-update.json'
  if not record.exists():return
  tx=json.loads(regular(record))
  if tx['state']!='pending':return
+ receipt_path=validate_receipt_path(tx.get('receipt'))
  active=json.loads(regular(ROOT/'releases/active.json'))
  source=P(active['source_root'])
  matches=lambda pins:all(hashlib.sha256(regular(source/name)).hexdigest()==pin for name,pin in pins.items())
@@ -107,7 +195,7 @@ def owner_pin_recover():
   if current not in (tx['old_'+name],tx['new_'+name]):fail('Owner configuration changed during pin update')
   private_bytes(path,bytes.fromhex(tx[which+'_'+name+'_bytes']))
  tx['state']=state;private_json(record,tx)
- private_json(P(tx['receipt']),tx)
+ private_json(receipt_path,tx)
 
 def owner_pin_prepare(snapshot):
  spec=json.loads(regular(snapshot/'package.json'))
@@ -156,6 +244,12 @@ def storage_device():
    return device
  fail('Echo volume is not mounted; refusing to guess a device')
 
+def raw_storage_device():
+ try:dev=storage_device()
+ except (RuntimeError,OSError):return None
+ if re.fullmatch(r'/dev/disk[0-9]+s[0-9]+',dev):return '/dev/r'+dev[len('/dev/'):]
+ return None
+
 def recover_storage():
  device=storage_device()
  if not (ROOT/'maintenance').exists():fail('Put Echo in maintenance before storage recovery')
@@ -196,11 +290,21 @@ def maintenance(action):
 def diagnose_storage():
  # Observe only the already-running repair of the Echo device. No signals,
  # filesystem writes on that device, mounting, or arbitrary command arguments.
- rows=subprocess.check_output(['/bin/ps','-axo','pid=,args='],text=True).splitlines()
+ raw_dev=raw_storage_device()
+ rows=subprocess.check_output(['/bin/ps','-axo','uid=,pid=,args='],text=True).splitlines()
  matches=[]
  for row in rows:
   fields=row.strip().split()
-  if len(fields)>=3 and fields[1]=='/System/Library/Filesystems/exfat.fs/Contents/Resources/./fsck_exfat' and fields[-1]=='/dev/rdisk4s2':matches.append(fields[0])
+  if len(fields)<4:continue
+  try:
+   if int(fields[0])!=0:continue
+  except ValueError:continue
+  if fields[2]!='/System/Library/Filesystems/exfat.fs/Contents/Resources/./fsck_exfat':continue
+  target=fields[-1]
+  if raw_dev is not None:
+   if target!=raw_dev:continue
+  elif not re.fullmatch(r'/dev/rdisk[0-9]+s[0-9]+',target):continue
+  matches.append(fields[1])
  if len(matches)!=1:fail('Expected exactly one existing Echo filesystem check')
  pid=matches[0]
  parent=HOME/'diagnostics';parent.mkdir(mode=0o755,exist_ok=True)
@@ -220,6 +324,19 @@ def diagnose_storage():
 def main():
  if os.geteuid()!=0 or os.environ.get('SUDO_UID')!=str(json.loads((HOME/'policy.json').read_bytes())['uid']):fail('Only the enrolled local owner can administer Echo')
  args=sys.argv[1:]
+ if len(args)==2 and args[0]=='latency-policy':
+  sys.path.insert(0,str(HOME))
+  from inference_service_policy import operate
+  return operate(args[1])
+ if len(args)==3 and args[0]=='qol-flag':
+  if args[1] not in ('me_file','recall_awareness','change_notices','disclaimer_flag') or args[2] not in ('on','off'):fail('Expected qol-flag <feature> on|off')
+  path=ROOT/'notices/qol.json';value=json.loads(regular(path,max_bytes=65536));value[args[1]]=args[2]=='on'
+  publish(path.parent,path.name,json.dumps(value,sort_keys=True).encode())
+  return subprocess.run(['/usr/bin/python3','-I',str(HOME/'qol_notice.py'),'--kind','policy','--summary','QoL '+args[1]+' '+args[2],'--version',hashlib.sha256(regular(path,max_bytes=65536)).hexdigest()],env=ENV).returncode
+ if args==['notice-refresh']:
+  return subprocess.run(['/usr/bin/python3','-I',str(HOME/'qol_notice.py'),'--refresh-controller'],env=ENV,timeout=1).returncode
+ if args and args[0]=='notice':
+  return subprocess.run(['/usr/bin/python3','-I',str(HOME/'qol_notice.py'),*args[1:]],env=ENV).returncode
  if args==['status']:
   active=json.loads((ROOT/'releases/active.json').read_bytes())
   print(json.dumps({'unattended':True,'source_root':active['source_root'],'commands':['status','start <Echo service>','stop <Echo service>','restart <Echo service>','storage-status','recover-storage','maintenance on|off','diagnose-storage','check-package <directory>','deploy <directory>','deploy-owner <directory>']}));return 0
@@ -232,30 +349,35 @@ def main():
  with (HOME/'operation.lock').open('a') as lock:
   fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
   owner_pin_recover()
-  stage,snapshot=prepare(args[1])
-  if args[0]=='check-package':print('PASS: pinned package captured; protected installer selected; no deployment performed.');return 0
-  if args[0]=='deploy-owner' and owner_pin_prepare(snapshot):
-   # The controller pins its configuration for each process lifetime.
-   # Reload it before the installer's stable-service observation.
-   service('restart','rsi-controller')
-  control=snapshot/'control';control.mkdir()
-  proc=subprocess.Popen(['/usr/bin/python3','-I',str(snapshot/'install-root.py'),str(snapshot),str(control)],cwd=str(snapshot),env=ENV)
-  last=None
-  while proc.poll() is None:
-   progress=control/'progress.json'
-   if progress.exists():
-    data=progress.read_bytes()
-    if data!=last:publish(stage,'progress.json',data);last=data
-   try:
-    decision=regular(stage/'decision.json')
-    if len(decision)<4096:
+  stage,stage_fd,snapshot=prepare(args[1])
+  try:
+   if args[0]=='check-package':
+    shutil.rmtree(snapshot,ignore_errors=True)
+    print('PASS: pinned package captured; protected installer selected; no deployment performed.');return 0
+   uid=int(os.environ['SUDO_UID']);gid=pwd.getpwuid(uid).pw_gid
+   if args[0]=='deploy-owner' and owner_pin_prepare(snapshot):
+    # The controller pins its configuration for each process lifetime.
+    # Reload it before the installer's stable-service observation.
+    service('restart','rsi-controller')
+   control=snapshot/'control';control.mkdir()
+   proc=subprocess.Popen(['/usr/bin/python3','-I',str(snapshot/'install-root.py'),str(snapshot),str(control)],cwd=str(snapshot),env=ENV)
+   last=None
+   while proc.poll() is None:
+    progress=control/'progress.json'
+    if progress.exists():
+     data=progress.read_bytes()
+     if data!=last:publish_at(stage_fd,'progress.json',data,uid=uid,gid=gid);last=data
+    try:
+     decision=regular_at(stage_fd,'decision.json',max_bytes=4095)
      item=json.loads(decision)
      if item.get('decision') in ('proceed','abort'):publish(control,'decision.json',decision)
-   except (FileNotFoundError,ValueError):pass
-   time.sleep(.1)
-  if (control/'progress.json').exists():publish(stage,'progress.json',(control/'progress.json').read_bytes())
-  owner_pin_recover()
-  return proc.returncode
+    except (FileNotFoundError,ValueError,RuntimeError):pass
+    time.sleep(.1)
+   if (control/'progress.json').exists():publish_at(stage_fd,'progress.json',(control/'progress.json').read_bytes(),uid=uid,gid=gid)
+   owner_pin_recover()
+   return proc.returncode
+  finally:
+   os.close(stage_fd)
 if __name__=='__main__':
  try:sys.exit(main())
  except Exception as error:print(type(error).__name__+': '+str(error),file=sys.stderr);sys.exit(1)

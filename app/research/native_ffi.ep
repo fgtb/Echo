@@ -16,7 +16,7 @@ Done.
 
 To research_native_word with pointer (Number) returning Number.
 Let system be ep_dlopen("/usr/lib/libSystem.B.dylib").
-Let copy be ep_dlsym(system, "memcpy").
+Let copy be echo_dlsym(system, "memcpy").
 Let value be research_native_words(1).
 Let ignored be ep_dlcall3(copy, get_list_data_ptr(value), pointer, 8).
 Let closed be ep_dlclose(system).
@@ -25,7 +25,7 @@ Done.
 
 To research_ffi_open returning Number, give back ep_dlopen("/usr/lib/libffi.dylib").
 
-To research_ffi_type with library (Number) and name (Text) returning Number, give back ep_dlsym(library, "ffi_type_" joined with name).
+To research_ffi_type with library (Number) and name (Text) returning Number, give back echo_dlsym(library, "ffi_type_" joined with name).
 
 To research_ffi_structure with members (List) returning List.
 Let elements be an empty list.

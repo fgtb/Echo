@@ -4,7 +4,7 @@ Use "socket_read".
 # openat has three fixed arguments followed by the promoted mode integer.
 # Use the installed libffi ABI rather than the generic fixed dlcall wrapper.
 To native_open_at with library (Number), parent (Number), path (Text), flags (Number), and mode (Number) returning Number.
-If not (ptr_to_str(arch_name()) is "arm64"), give back -1.
+If library is 0 or not (ptr_to_str(arch_name()) is "arm64"), give back -1.
 Let ffi be ep_dlopen("/usr/lib/libffi.dylib").
 If ffi is 0, give back -1.
 Let prepare be ep_dlsym(ffi, "ffi_prep_cif_var").

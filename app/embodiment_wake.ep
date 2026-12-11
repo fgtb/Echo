@@ -26,6 +26,7 @@ Let model_port be 8080.
 
 If argc is 16 and get_argument(13) is "--job".
 Let keep_curl be ep_dlopen(get_argument(1)).
+If keep_curl is 0, give back 2.
 Change db_path to get_argument(4).
 Change model_path to get_argument(10).
 Change model_port to http_decimal(get_argument(11)).

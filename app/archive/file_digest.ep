@@ -29,7 +29,7 @@ If open_function is 0.
 Let closed be ep_dlclose(library).
 Give back file_digest_result("unavailable", "", 0).
 Done.
-Let flags be 16777472.
+Let flags be 16777476.
 If durable is 1, change flags to 553648132.
 Let descriptor be socket_signed_result(ep_dlcall2(open_function, str_to_ptr(path), flags)).
 If descriptor is less than 0.
@@ -64,24 +64,40 @@ Let closed be net_close(descriptor).
 Change closed to ep_dlclose(library).
 Give back file_digest_result("unavailable", "", 0).
 Done.
-If durable is 1.
 Let inspect be ep_dlsym(library, "fstat").
-Let flush be ep_dlsym(library, "fsync").
+If inspect is 0.
+Let closed be net_close(descriptor).
+Change closed to ep_dlclose(library).
+Give back file_digest_result("unavailable", "", 0).
+Done.
 Let information be an empty list.
 Let index be 0.
 Repeat while index is less than 18.
 Let added be append_list(information, 0).
 Increase index by 1.
 Done.
-Let valid be 0.
-If inspect is not 0 and flush is not 0.
+Let regular_ok be 0.
 If ep_dlcall2(inspect, descriptor, get_list_data_ptr(information)) is 0.
-Let mode be the first item of information / 4294967296 % 65536.
-If mode / 4096 is 8.
-If ep_dlcall1(flush, descriptor) is 0, change valid to 1.
+Let stat_mode_bytes be an empty list.
+Let stat_added be append_list(stat_mode_bytes, 0).
+Let stat_copied be ep_dlcall3(copy_function, get_list_data_ptr(stat_mode_bytes), get_list_data_ptr(information) + 4, 2).
+Let mode be the first item of stat_mode_bytes.
+Let stat_link_bytes be an empty list.
+Change stat_added to append_list(stat_link_bytes, 0).
+Change stat_copied to ep_dlcall3(copy_function, get_list_data_ptr(stat_link_bytes), get_list_data_ptr(information) + 6, 2).
+Let links be the first item of stat_link_bytes.
+If mode / 4096 is 8 and links is 1, change regular_ok to 1.
 Done.
+If regular_ok is 0.
+Let closed be net_close(descriptor).
+Change closed to ep_dlclose(library).
+If durable is 1, give back file_digest_result("durability-check-failed", "", 0).
+Give back file_digest_result("open-failed", "", 0).
 Done.
-Done.
+If durable is 1.
+Let flush be ep_dlsym(library, "fsync").
+Let valid be 0.
+If flush is not 0 and ep_dlcall1(flush, descriptor) is 0, change valid to 1.
 If valid is 0.
 Let closed be net_close(descriptor).
 Change closed to ep_dlclose(library).

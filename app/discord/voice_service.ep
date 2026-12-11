@@ -2,6 +2,7 @@ Use "voice_worker_loop".
 Use "voice_job_loop".
 Use "voice_permission_observer".
 Use "voice_recording_controller_worker".
+Use "../retained_text".
 
 # Configuration is the same private host tuple used by the permission observer.
 To discord_voice_service_proof with journal (Number), database (Number), and config (List) returning List.
@@ -33,7 +34,7 @@ If not (archive_list_text(proof, 0) is "voice-authorization-refresh-required").
 Stop.
 Done.
 If now is at least started and now - started is less than 30000.
-Let waited be ep_dlcall1(ep_dlsym(system, "usleep"), 20000).
+Let waited be ep_dlcall1(echo_dlsym(system, "usleep"), 20000).
 Change now to discord_monotonic_ms(system).
 Done.
 Done.

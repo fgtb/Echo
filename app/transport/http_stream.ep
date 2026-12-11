@@ -55,6 +55,7 @@ Let builder be create_builder().
 Let byte be an empty list.
 Let added be append_list(byte, 0).
 Let state be 0.
+Let header_lines be 0.
 Repeat while state is not 4.
 Let piece be http_stream_take(reader, 1).
 Let status be archive_list_text(piece, 0).
@@ -68,11 +69,15 @@ Let cleared be set_list(byte, 0, 0).
 Let copied be ep_dlcall3(copy_function, get_list_data_ptr(byte), the item 1 of piece, 1).
 Let code be the first item of byte.
 If code is 0, give back http_failure("bad-request").
+If builder_length(builder) is at least 65536, give back http_failure("bad-request").
 Let appended be builder_append(builder, ptr_to_str(get_list_data_ptr(byte))).
 If state is 0:
     If code is 13, change state to 1.
 Otherwise if state is 1:
-    If code is 10, change state to 2.
+    If code is 10:
+        Increase header_lines by 1.
+        If header_lines is greater than 129, give back http_failure("bad-request").
+        Change state to 2.
     Otherwise if code is not 13, change state to 0.
 Otherwise if state is 2.
 If code is 13, change state to 3.

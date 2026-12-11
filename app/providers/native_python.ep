@@ -1,3 +1,4 @@
+Use "../retained_text".
 # Native dependency bridge for an isolated provider helper process. All Echo
 # logic remains Ernos. Calls invoke installed upstream functions, never source
 # snippets. Use on the initializing thread; do not share with web workers.
@@ -54,10 +55,10 @@ Done.
 # additional references so calling never consumes the caller's objects.
 To native_python_call with library (Number), function (Number), arguments (List), and keywords (Number) returning Number.
 If function is 0, give back 0.
-Let tuple_new be ep_dlsym(library, "PyTuple_New").
-Let tuple_set be ep_dlsym(library, "PyTuple_SetItem").
-Let retain be ep_dlsym(library, "Py_IncRef").
-Let invoke be ep_dlsym(library, "PyObject_Call").
+Let tuple_new be echo_dlsym(library, "PyTuple_New").
+Let tuple_set be echo_dlsym(library, "PyTuple_SetItem").
+Let retain be echo_dlsym(library, "Py_IncRef").
+Let invoke be echo_dlsym(library, "PyObject_Call").
 Let tuple be ep_dlcall1(tuple_new, the length of arguments).
 If tuple is 0, give back 0.
 Let index be 0.
@@ -80,7 +81,7 @@ Give back result.
 Done.
 
 To native_python_string with library (Number) and text (Text) returning Number.
-Let function be ep_dlsym(library, "PyUnicode_FromStringAndSize").
+Let function be echo_dlsym(library, "PyUnicode_FromStringAndSize").
 Give back ep_dlcall2(function, str_to_ptr(text), string_length(text)).
 Done.
 
@@ -99,7 +100,7 @@ Done.
 To native_python_member with library (Number), object (Number), and name (Text) returning Number.
 If object is 0, give back 0.
 Let key be native_python_string(library, name).
-Let function be ep_dlsym(library, "PyObject_GetItem").
+Let function be echo_dlsym(library, "PyObject_GetItem").
 Let result be ep_dlcall2(function, object, key).
 Let released be native_python_release(library, key).
 Give back result.
@@ -107,7 +108,7 @@ Done.
 
 To native_python_set with library (Number), object (Number), name (Text), and value (Number) returning Number.
 If object is 0 or value is 0, give back 1.
-Let function be ep_dlsym(library, "PyObject_SetAttrString").
+Let function be echo_dlsym(library, "PyObject_SetAttrString").
 Give back ep_dlcall3(function, object, str_to_ptr(name), value).
 Done.
 

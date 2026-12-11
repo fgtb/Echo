@@ -17,7 +17,7 @@ Done.
 # helper scans the whole input for each token; use a bounded native copy instead.
 # Keep the result GC-owned and release the temporary libc allocation immediately.
 To provider_token_slice with text (Text), start (Number), size (Number), copy_function (Number), and release_function (Number) returning Text.
-If size is 0, give back "".
+If size is 0 or copy_function is 0 or release_function is 0, give back "".
 Let copied be ep_dlcall2(copy_function, str_to_ptr(text) + start, size).
 If copied is 0, give back "".
 Let value be ptr_to_str(copied).
@@ -200,6 +200,7 @@ If phase is 8, change next_phase to 9.
 Let changed be set_list(stack, depth, next_phase).
 If kind is "[" or kind is "{".
 Increase depth by 1.
+If depth is greater than 256, give back 0.
 Change next_phase to 0.
 If kind is "{", change next_phase to 3.
 If depth is the length of stack, change added to append_list(stack, next_phase).

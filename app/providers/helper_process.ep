@@ -39,7 +39,7 @@ Done.
 # Other wait/signal failures stay supervised, with an archived diagnostic.
 To provider_helper_wait_owned with database (Number), session (Text), identity (Text), handle (List), and cancellation (Number) returning List.
 Let library be the first item of handle.
-Let wait_function be ep_dlsym(library, "waitpid").
+Let wait_function be echo_dlsym(library, "waitpid").
 Let status be "complete".
 Let waited be -1.
 Let reported be 0.
@@ -101,7 +101,7 @@ Done.
 To provider_helper_run with database (Number), session (Text), identity (Text), executable (Text), arguments (List), environment (List), directory (Number), output (Number), errors (Number), and cancellation (Number) returning List.
 Let library be ep_dlopen("/usr/lib/libSystem.B.dylib").
 If library is 0, give back provider_helper_result("platform-error", -1, 0).
-If ep_dlsym(library, "waitpid") is 0 or ep_dlsym(library, "kill") is 0.
+If echo_dlsym(library, "waitpid") is 0 or echo_dlsym(library, "kill") is 0.
 Let closed be ep_dlclose(library).
 Give back provider_helper_result("platform-error", -1, 0).
 Done.

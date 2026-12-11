@@ -1,4 +1,5 @@
 Use "voice_wire".
+Use "../retained_text".
 
 # Worker-owned crypto state: pinned library, copied 32-byte key, next nonce.
 # It is never shared between threads. A new negotiated secret creates new state.
@@ -7,7 +8,7 @@ If state is 0 or the length of state is not 3, give back 0.
 Let library be the first item of state.
 If library is 0, give back 1.
 Let key be the item 1 of state.
-Let wiped be ep_dlcall2(ep_dlsym(library, "sodium_memzero"), key, 32).
+Let wiped be ep_dlcall2(echo_dlsym(library, "sodium_memzero"), key, 32).
 free_bytes(key).
 Let changed be set_list(state, 0, 0).
 Change changed to set_list(state, 1, 0).
@@ -23,12 +24,12 @@ If library is 0, give back 0.
 Let names be an empty list.
 Change names to ["sodium_init", "sodium_memzero", "crypto_aead_xchacha20poly1305_ietf_encrypt", "crypto_aead_xchacha20poly1305_ietf_decrypt"].
 For each name in names.
-If ep_dlsym(library, ptr_to_str(name)) is 0.
+If echo_dlsym(library, ptr_to_str(name)) is 0.
 Let closed be ep_dlclose(library).
 Give back 0.
 Done.
 Done.
-Let initialized be ep_dlcall0(ep_dlsym(library, "sodium_init")).
+Let initialized be ep_dlcall0(echo_dlsym(library, "sodium_init")).
 If initialized is not 0 and initialized is not 1.
 Let closed be ep_dlclose(library).
 Give back 0.
@@ -73,7 +74,7 @@ Increase index by 1.
 Done.
 Let written_size be research_native_words(1).
 Let library be the first item of state.
-Let status be ep_dlcall9(ep_dlsym(library, "crypto_aead_xchacha20poly1305_ietf_encrypt"), pointer + 12, get_list_data_ptr(written_size), frame, count, pointer, 12, 0, get_list_data_ptr(nonce), the item 1 of state).
+Let status be ep_dlcall9(echo_dlsym(library, "crypto_aead_xchacha20poly1305_ietf_encrypt"), pointer + 12, get_list_data_ptr(written_size), frame, count, pointer, 12, 0, get_list_data_ptr(nonce), the item 1 of state).
 If status is not 0 or the first item of written_size is not count + 16.
 free_bytes(pointer).
 Give back 0.
@@ -105,9 +106,9 @@ Let output be alloc_bytes(clear_bytes).
 If output is 0, give back 0.
 Let written_size be research_native_words(1).
 Let library be the first item of state.
-Let status be ep_dlcall9(ep_dlsym(library, "crypto_aead_xchacha20poly1305_ietf_decrypt"), output, get_list_data_ptr(written_size), 0, pointer + header_bytes, count - header_bytes - 4, pointer, header_bytes, get_list_data_ptr(nonce), the item 1 of state).
+Let status be ep_dlcall9(echo_dlsym(library, "crypto_aead_xchacha20poly1305_ietf_decrypt"), output, get_list_data_ptr(written_size), 0, pointer + header_bytes, count - header_bytes - 4, pointer, header_bytes, get_list_data_ptr(nonce), the item 1 of state).
 If status is not 0 or the first item of written_size is not clear_bytes.
-Let wiped be ep_dlcall2(ep_dlsym(library, "sodium_memzero"), output, clear_bytes).
+Let wiped be ep_dlcall2(echo_dlsym(library, "sodium_memzero"), output, clear_bytes).
 free_bytes(output).
 Give back 0.
 Done.

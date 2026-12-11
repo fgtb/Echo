@@ -1,4 +1,5 @@
 Use "voice_wire".
+Use "../retained_text".
 
 # Codec state owns library, encoder and decoder. PCM is signed 16-bit native
 # little-endian stereo at 48kHz on the qualified Darwin arm64 host.
@@ -7,10 +8,10 @@ If state is 0 or the length of state is not 3, give back 0.
 Let library be the first item of state.
 If library is 0, give back 1.
 If the item 1 of state is not 0.
-Let destroyed be ep_dlcall1(ep_dlsym(library, "opus_encoder_destroy"), the item 1 of state).
+Let destroyed be ep_dlcall1(echo_dlsym(library, "opus_encoder_destroy"), the item 1 of state).
 Done.
 If the item 2 of state is not 0.
-Let destroyed be ep_dlcall1(ep_dlsym(library, "opus_decoder_destroy"), the item 2 of state).
+Let destroyed be ep_dlcall1(echo_dlsym(library, "opus_decoder_destroy"), the item 2 of state).
 Done.
 Let changed be set_list(state, 0, 0).
 Change changed to set_list(state, 1, 0).
@@ -25,7 +26,7 @@ If library is 0, give back 0.
 Let names be an empty list.
 Change names to ["opus_encoder_create", "opus_decoder_create", "opus_encoder_destroy", "opus_decoder_destroy", "opus_encode", "opus_decode"].
 For each name in names.
-If ep_dlsym(library, ptr_to_str(name)) is 0.
+If echo_dlsym(library, ptr_to_str(name)) is 0.
 Let closed be ep_dlclose(library).
 Give back 0.
 Done.
@@ -35,13 +36,13 @@ Let added be append_list(state, library).
 Change added to append_list(state, 0).
 Change added to append_list(state, 0).
 Let error be research_native_words(1).
-Let encoder be ep_dlcall4(ep_dlsym(library, "opus_encoder_create"), 48000, 2, 2049, get_list_data_ptr(error)).
+Let encoder be ep_dlcall4(echo_dlsym(library, "opus_encoder_create"), 48000, 2, 2049, get_list_data_ptr(error)).
 Let changed be set_list(state, 1, encoder).
 If encoder is 0 or the first item of error is not 0.
 Let closed be discord_voice_opus_close(state).
 Give back 0.
 Done.
-Let decoder be ep_dlcall3(ep_dlsym(library, "opus_decoder_create"), 48000, 2, get_list_data_ptr(error)).
+Let decoder be ep_dlcall3(echo_dlsym(library, "opus_decoder_create"), 48000, 2, get_list_data_ptr(error)).
 Change changed to set_list(state, 2, decoder).
 If decoder is 0 or the first item of error is not 0.
 Let closed be discord_voice_opus_close(state).
@@ -58,7 +59,7 @@ Give back 0.
 Done.
 Let packet be alloc_bytes(1275).
 If packet is 0, give back 0.
-Let bytes be ep_dlcall5(ep_dlsym(the first item of state, "opus_encode"), the item 1 of state, pcm, 960, packet, 1275).
+Let bytes be ep_dlcall5(echo_dlsym(the first item of state, "opus_encode"), the item 1 of state, pcm, 960, packet, 1275).
 If bytes is less than 1 or bytes is greater than 1275.
 free_bytes(packet).
 Give back 0.
@@ -77,7 +78,7 @@ Give back 0.
 Done.
 Let pcm be alloc_bytes(23040).
 If pcm is 0, give back 0.
-Let samples be ep_dlcall6(ep_dlsym(the first item of state, "opus_decode"), the item 2 of state, packet, count, pcm, 5760, 0).
+Let samples be ep_dlcall6(echo_dlsym(the first item of state, "opus_decode"), the item 2 of state, packet, count, pcm, 5760, 0).
 If samples is less than 1 or samples is greater than 5760.
 free_bytes(pcm).
 Give back 0.

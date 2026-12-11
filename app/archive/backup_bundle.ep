@@ -2,6 +2,7 @@ Use "attachment_restore".
 Use "tree_snapshot".
 Use "../providers/archived_stream".
 Use "../lifecycle/service_profile".
+Use "../retained_text".
 
 # Host-only profile. Each tree and individual file is explicit; weights are
 # not silently duplicated. Runtime ownership prevents Echo from restarting
@@ -61,12 +62,12 @@ Done.
 To backup_bundle_copy with library (Number), database (Number), tokens (List), and profile (Text) returning Number.
 Let bundle be provider_value(tokens, provider_member(tokens, 0, "bundle")).
 Let verification be provider_value(tokens, provider_member(tokens, 0, "verification")).
-If ep_dlcall2(ep_dlsym(library, "mkdir"), str_to_ptr(bundle), 448) is not 0 or ep_dlcall2(ep_dlsym(library, "mkdir"), str_to_ptr(verification), 448) is not 0.
+If ep_dlcall2(echo_dlsym(library, "mkdir"), str_to_ptr(bundle), 448) is not 0 or ep_dlcall2(echo_dlsym(library, "mkdir"), str_to_ptr(verification), 448) is not 0.
 Give back 1.
 Done.
 Let files be bundle joined with "/registered-attachments".
 Let restored_files be verification joined with "/registered-attachments".
-If ep_dlcall2(ep_dlsym(library, "mkdir"), str_to_ptr(files), 448) is not 0 or ep_dlcall2(ep_dlsym(library, "mkdir"), str_to_ptr(restored_files), 448) is not 0.
+If ep_dlcall2(echo_dlsym(library, "mkdir"), str_to_ptr(files), 448) is not 0 or ep_dlcall2(echo_dlsym(library, "mkdir"), str_to_ptr(restored_files), 448) is not 0.
 Give back 1.
 Done.
 Let snapshot be bundle joined with "/archive.sqlite".

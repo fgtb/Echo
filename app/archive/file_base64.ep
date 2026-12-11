@@ -28,6 +28,7 @@ Done.
 Let library be ep_dlopen("/usr/lib/libSystem.B.dylib").
 If library is 0, give back file_digest_result("unavailable", "", 0).
 Let open_function be ep_dlsym(library, "open").
+Let inspect_function be ep_dlsym(library, "fstat").
 Let read_function be ep_dlsym(library, "read").
 Let allocate be ep_dlsym(library, "malloc").
 Let release be ep_dlsym(library, "free").
@@ -35,13 +36,31 @@ Let copy_function be ep_dlsym(library, "memcpy").
 Let initialize be ep_dlsym(library, "CC_SHA256_Init").
 Let update be ep_dlsym(library, "CC_SHA256_Update").
 Let finish be ep_dlsym(library, "CC_SHA256_Final").
-If open_function is 0 or read_function is 0 or allocate is 0 or release is 0 or copy_function is 0 or initialize is 0 or update is 0 or finish is 0.
+If open_function is 0 or inspect_function is 0 or read_function is 0 or allocate is 0 or release is 0 or copy_function is 0 or initialize is 0 or update is 0 or finish is 0.
 Let closed be ep_dlclose(library).
 Give back file_digest_result("unavailable", "", 0).
 Done.
-Let descriptor be socket_signed_result(ep_dlcall2(open_function, str_to_ptr(path), 16777472)).
+Let descriptor be socket_signed_result(ep_dlcall2(open_function, str_to_ptr(path), 16777476)).
 If descriptor is less than 0.
 Let closed be ep_dlclose(library).
+Give back file_digest_result("open-failed", "", 0).
+Done.
+Let stat_info be an empty list.
+Let stat_idx be 0.
+Repeat while stat_idx is less than 18.
+Let stat_add be append_list(stat_info, 0).
+Increase stat_idx by 1.
+Done.
+Let regular_ok be 0.
+If ep_dlcall2(inspect_function, descriptor, get_list_data_ptr(stat_info)) is 0.
+Let stat_ptr be get_list_data_ptr(stat_info).
+Let stat_mode be peek_byte(stat_ptr, 4) + peek_byte(stat_ptr, 5) * 256.
+Let stat_links be peek_byte(stat_ptr, 6) + peek_byte(stat_ptr, 7) * 256.
+If stat_mode / 4096 is 8 and stat_links is 1, change regular_ok to 1.
+Done.
+If regular_ok is 0.
+Let closed be net_close(descriptor).
+Change closed to ep_dlclose(library).
 Give back file_digest_result("open-failed", "", 0).
 Done.
 Let buffer be ep_dlcall1(allocate, batch).

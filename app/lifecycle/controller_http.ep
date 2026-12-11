@@ -72,9 +72,10 @@ Done.
 Give back controller_console_reply(library, descriptor, "text/javascript", script).
 Done.
 If archive_list_text(request, 1) is "POST" and (archive_list_text(request, 2) is "/operation" or archive_list_text(request, 2) is "/review" or archive_list_text(request, 2) is "/proposal" or archive_list_text(request, 2) is "/emergencies").
-Let supplied be web_header(the item 5 of request, "x-echo-token").
 Change code to "403 Forbidden".
 Change status to "controller-caller-not-authorized".
+If web_origin_allowed(request, port, 1, "") is 1.
+Let supplied be web_header(the item 5 of request, "x-echo-token").
 If archive_list_text(supplied, 0) is "found".
 Let credential be archive_list_text(supplied, 1).
 Let actor be protected_steward_actor(database, credential).
@@ -125,6 +126,7 @@ Done.
 Change code to "200 OK".
 If status is "controller-caller-not-authorized", change code to "403 Forbidden".
 Otherwise if status is "invalid-operation-request", change code to "400 Bad Request".
+Done.
 Done.
 Done.
 Done.

@@ -1,4 +1,5 @@
 Use "discord_retrieval".
+Use "../retained_text".
 
 # Authorize once per source channel before inference, outside archive writes.
 # All grants are connection-local and discarded before the next reconstruction.
@@ -19,7 +20,7 @@ Let library be discord_library_open(get_argument(1)).
 If library is 0.
 Give back discord_memory_prepare_connected(database, run, snapshot).
 Done.
-Let connection be ep_dlcall0(ep_dlsym(library, "curl_easy_init")).
+Let connection be ep_dlcall0(echo_dlsym(library, "curl_easy_init")).
 Let holder be an empty list.
 Let journal_holder be an empty list.
 For each entry in snapshot.
@@ -43,7 +44,7 @@ Let changed be set_list(holder, 1, 0).
 Change changed to set_list(journal_holder, 1, 0).
 If pass_journal is not 0, let closed_journal be sql_close(pass_journal).
 If connection is not 0.
-Let cleaned be ep_dlcall1(ep_dlsym(library, "curl_easy_cleanup"), connection).
+Let cleaned be ep_dlcall1(echo_dlsym(library, "curl_easy_cleanup"), connection).
 Done.
 Let closed be ep_dlclose(library).
 Give back result.

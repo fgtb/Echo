@@ -101,6 +101,14 @@ Let suffix be substring(event, 12, 64).
 If protected_digest_valid(suffix) is 0, give back 1.
 Let path be provider_value(config, provider_member(config, 0, "status_directory")).
 Let library be ep_dlopen("/usr/lib/libSystem.B.dylib").
+If library is 0, give back 1.
+Let fchmod_fn be ep_dlsym(library, "fchmod").
+Let renameat_fn be ep_dlsym(library, "renameat").
+Let fsync_fn be ep_dlsym(library, "fsync").
+If fchmod_fn is 0 or renameat_fn is 0 or fsync_fn is 0.
+Let closed be ep_dlclose(library).
+Give back 1.
+Done.
 Let directory be protected_path_open(library, path, 1).
 If directory is less than 0.
 Let closed be ep_dlclose(library).
@@ -118,15 +126,15 @@ If stored is 0.
 Let file be workspace_file_open(library, directory, temporary, 0).
 If file is less than 0, change stored to 1.
 Otherwise.
-Change stored to ep_dlcall2(ep_dlsym(library, "fchmod"), file, 420).
+Change stored to ep_dlcall2(fchmod_fn, file, 420).
 Let closed be net_close(file).
 Done.
 Done.
 If stored is 0.
 Let final_name be suffix joined with ".json".
-Change stored to ep_dlcall4(ep_dlsym(library, "renameat"), directory, str_to_ptr(temporary), directory, str_to_ptr(final_name)).
+Change stored to ep_dlcall4(renameat_fn, directory, str_to_ptr(temporary), directory, str_to_ptr(final_name)).
 Done.
-Let flushed be ep_dlcall1(ep_dlsym(library, "fsync"), directory).
+Let flushed be ep_dlcall1(fsync_fn, directory).
 Let closed be net_close(directory).
 Change closed to ep_dlclose(library).
 Give back stored + flushed.
@@ -140,7 +148,9 @@ Give back 1.
 Done.
 If get_argument_count() is 3 and not (get_argument(2) is "--once"), give back 1.
 Let library be ep_dlopen("/usr/lib/libSystem.B.dylib").
-If ep_dlcall0(ep_dlsym(library, "geteuid")) is not 0.
+If library is 0, give back 2.
+Let geteuid_fn be ep_dlsym(library, "geteuid").
+If geteuid_fn is 0 or ep_dlcall0(geteuid_fn) is not 0.
 Let closed be ep_dlclose(library).
 Give back 2.
 Done.

@@ -23,6 +23,7 @@ import sqlite3
 import struct
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.request
 
@@ -113,6 +114,15 @@ _GGUF_UNPACK_FMT = {
 }
 
 
+def _read_exact(f, n: int) -> bytes:
+    if n < 0:
+        raise ValueError("Truncated GGUF header")
+    buf = f.read(n)
+    if len(buf) != n:
+        raise ValueError("Truncated GGUF header")
+    return buf
+
+
 def read_gguf_metadata(path: pathlib.Path) -> dict:
     """Fast pure-Python GGUF v2/v3 header metadata reader (~2 ms, zero model loading)."""
     wanted_exact = {
@@ -128,55 +138,70 @@ def read_gguf_metadata(path: pathlib.Path) -> dict:
     }
     meta = {}
     with path.open("rb", buffering=4 * 1024 * 1024) as f:
-        magic = f.read(4)
+        file_size = os.fstat(f.fileno()).st_size
+        magic = _read_exact(f, 4)
         if magic != b"GGUF":
             raise ValueError(f"Not a GGUF file: {path}")
-        version, _tensor_count, kv_count = struct.unpack("<IQQ", f.read(20))
+        version, _tensor_count, kv_count = struct.unpack("<IQQ", _read_exact(f, 20))
         if version not in (2, 3):
             raise ValueError(f"Unsupported GGUF version {version}: {path}")
+        if kv_count > 65536:
+            raise ValueError(f"GGUF kv_count {kv_count} exceeds limit: {path}")
 
         def skip_bytes(n: int):
-            if n <= 0:
+            if n == 0:
                 return
+            if n < 0 or f.tell() + n > file_size:
+                raise ValueError("Truncated GGUF header")
             if n <= 262144:
-                f.read(n)
+                _read_exact(f, n)
             else:
                 f.seek(n, os.SEEK_CUR)
 
         def read_str(store: bool) -> str:
-            (slen,) = struct.unpack("<Q", f.read(8))
+            (slen,) = struct.unpack("<Q", _read_exact(f, 8))
+            if slen > 16 * 1024 * 1024:
+                raise ValueError(f"GGUF string length {slen} exceeds limit")
             if store and slen <= 262144:
-                return f.read(slen).decode("utf-8", errors="replace")
+                return _read_exact(f, slen).decode("utf-8", errors="replace")
             skip_bytes(slen)
             return ""
 
-        def skip_or_read(vtype: int, store: bool):
+        def skip_or_read(vtype: int, store: bool, depth: int = 0):
             if vtype in _GGUF_SCALAR_SIZES:
-                raw = f.read(_GGUF_SCALAR_SIZES[vtype])
+                raw = _read_exact(f, _GGUF_SCALAR_SIZES[vtype])
                 return struct.unpack(_GGUF_UNPACK_FMT[vtype], raw)[0] if store else None
             if vtype == 8:
                 return read_str(store)
             if vtype == 9:
-                elem_type, count = struct.unpack("<IQ", f.read(12))
+                if depth >= 4:
+                    raise ValueError("GGUF nested array depth exceeds limit")
+                elem_type, count = struct.unpack("<IQ", _read_exact(f, 12))
+                if count > 10_000_000:
+                    raise ValueError(f"GGUF array count {count} exceeds limit")
                 if elem_type in _GGUF_SCALAR_SIZES:
                     skip_bytes(_GGUF_SCALAR_SIZES[elem_type] * count)
                 elif elem_type == 8:
                     for _ in range(count):
-                        (slen,) = struct.unpack("<Q", f.read(8))
+                        (slen,) = struct.unpack("<Q", _read_exact(f, 8))
+                        if slen > 16 * 1024 * 1024:
+                            raise ValueError(f"GGUF string length {slen} exceeds limit")
                         skip_bytes(slen)
                 else:
                     for _ in range(count):
-                        skip_or_read(elem_type, False)
+                        skip_or_read(elem_type, False, depth + 1)
                 return None
             raise ValueError(f"Unknown GGUF value type {vtype}")
 
         has_hybrid_markers = False
         for _ in range(kv_count):
-            (klen,) = struct.unpack("<Q", f.read(8))
-            key = f.read(klen).decode("utf-8", errors="replace") if klen <= 512 else ""
+            (klen,) = struct.unpack("<Q", _read_exact(f, 8))
+            if klen > 16 * 1024 * 1024:
+                raise ValueError(f"GGUF key length {klen} exceeds limit")
+            key = _read_exact(f, klen).decode("utf-8", errors="replace") if klen <= 512 else ""
             if klen > 512:
                 skip_bytes(klen)
-            (vtype,) = struct.unpack("<I", f.read(4))
+            (vtype,) = struct.unpack("<I", _read_exact(f, 4))
             if (
                 ".ssm." in key
                 or "full_attention_interval" in key
@@ -623,11 +648,21 @@ def write_primary_plist(cfg: dict) -> pathlib.Path:
         "StandardOutPath": str(HOME / "Library" / "Logs" / f"{CANONICAL_PRIMARY_LABEL}.out.log"),
         "StandardErrorPath": str(HOME / "Library" / "Logs" / f"{CANONICAL_PRIMARY_LABEL}.err.log"),
     }
-    tmp = plist_path.with_suffix(".plist.tmp")
-    with tmp.open("wb") as f:
-        plistlib.dump(plist_obj, f)
-    os.chmod(tmp, 0o644)
-    os.replace(tmp, plist_path)
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{plist_path.stem}-", suffix=".tmp", dir=str(plist_path.parent))
+    try:
+        with os.fdopen(fd, "wb") as f:
+            plistlib.dump(plist_obj, f)
+            f.flush()
+            os.fsync(f.fileno())
+        os.chmod(tmp_name, 0o644)
+        os.replace(tmp_name, plist_path)
+        tmp_name = None
+    finally:
+        if tmp_name is not None:
+            try:
+                os.unlink(tmp_name)
+            except OSError:
+                pass
     return plist_path
 
 
@@ -749,11 +784,21 @@ def write_observer_plist() -> pathlib.Path:
         "StandardOutPath": str(HOME / "Library" / "Logs" / f"{OBSERVER_LABEL}.out.log"),
         "StandardErrorPath": str(HOME / "Library" / "Logs" / f"{OBSERVER_LABEL}.err.log"),
     }
-    tmp = plist_path.with_suffix(".plist.tmp")
-    with tmp.open("wb") as f:
-        plistlib.dump(plist_obj, f)
-    os.chmod(tmp, 0o644)
-    os.replace(tmp, plist_path)
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{plist_path.stem}-", suffix=".tmp", dir=str(plist_path.parent))
+    try:
+        with os.fdopen(fd, "wb") as f:
+            plistlib.dump(plist_obj, f)
+            f.flush()
+            os.fsync(f.fileno())
+        os.chmod(tmp_name, 0o644)
+        os.replace(tmp_name, plist_path)
+        tmp_name = None
+    finally:
+        if tmp_name is not None:
+            try:
+                os.unlink(tmp_name)
+            except OSError:
+                pass
     return plist_path
 
 

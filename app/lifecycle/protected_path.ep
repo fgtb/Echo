@@ -4,7 +4,7 @@ Use "../workspace/files".
 # uses root-owned paths with no extended ACL grants and no group/other writes.
 # Reject an unreadable ACL rather than interpreting it as an empty ACL.
 To protected_inode_owned with library (Number), descriptor (Number), and directory (Number) returning Number.
-If descriptor is less than 0 or not (ptr_to_str(arch_name()) is "arm64").
+If library is 0 or descriptor is less than 0 or not (ptr_to_str(arch_name()) is "arm64").
 Give back 0.
 Done.
 Let inspect be ep_dlsym(library, "fstat").

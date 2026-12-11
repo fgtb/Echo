@@ -26,7 +26,7 @@ Give back result.
 Done.
 If code is 13, change carriage to 1.
 Otherwise.
-If code is 0 or code is 10, give back http_failure("bad-request").
+If code is 0 or code is 10 or builder_length(builder) is at least 8192, give back http_failure("bad-request").
 Change added to builder_append(builder, ptr_to_str(get_list_data_ptr(byte))).
 Done.
 Done.
@@ -175,6 +175,7 @@ Let changed be set_list(body, 2, "size").
 Otherwise if phase is "trailers".
 If string_length(line) is 0, let changed be set_list(body, 2, "done").
 Otherwise.
+If the length of (the item 3 of body) is at least 64, give back socket_read_result("bad-request", 0, 0).
 Let colon be string_index_of(line, ":").
 If colon is less than 1 or http_token(ptr_to_str(substring(line, 0, colon))) is 0.
 Give back socket_read_result("bad-request", 0, 0).

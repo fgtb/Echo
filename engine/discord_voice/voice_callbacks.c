@@ -1,3 +1,4 @@
+#include <limits.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <stdatomic.h>
@@ -31,25 +32,40 @@ typedef void (*voice_sink_setter)(voice_sink);
 static pthread_mutex_t sink_lock = PTHREAD_MUTEX_INITIALIZER;
 static voice_sink_setter sink_setter;
 static unsigned sink_users;
+
 int echo_voice_logging_hold(void *function) {
     if (!function) return 0;
     pthread_mutex_lock(&sink_lock);
     voice_sink_setter setter = (voice_sink_setter)function;
-    if (sink_users && sink_setter != setter) {
+    if (sink_users > 0 && sink_setter != setter) {
         pthread_mutex_unlock(&sink_lock);
         return 0;
     }
+    if (sink_users == UINT_MAX) {
+        pthread_mutex_unlock(&sink_lock);
+        return 0;
+    }
+    int install = (sink_users == 0);
     sink_setter = setter;
-    sink_setter(echo_voice_log_sink);
     ++sink_users;
+    if (install) {
+        setter(echo_voice_log_sink);
+    }
     pthread_mutex_unlock(&sink_lock);
     return 1;
 }
+
 void echo_voice_logging_drop(void) {
     pthread_mutex_lock(&sink_lock);
-    if (sink_users && --sink_users == 0) {
-        sink_setter(NULL);
-        sink_setter = NULL;
+    if (sink_users > 0) {
+        --sink_users;
+        if (sink_users == 0) {
+            voice_sink_setter to_clear = sink_setter;
+            sink_setter = NULL;
+            if (to_clear) {
+                to_clear(NULL);
+            }
+        }
     }
     pthread_mutex_unlock(&sink_lock);
 }

@@ -29,8 +29,41 @@ Done.
 
 To embodiment_frames_root returning Text.
 Let raw be ptr_to_str(get_env("ECHO_EMBODIMENT_FRAMES_DIR")).
-If string_length(raw) is greater than 0, give back raw.
+If string_length(raw) is greater than 0.
+If not (get_character(raw, string_length(raw) - 1) is 47).
+Give back raw joined with "/".
+Done.
+Give back raw.
+Done.
 Give back "/Users/Shared/EchoEmbodiment/frames/".
+Done.
+
+To embodiment_relative_path_safe with rel (Text) returning Number.
+If string_length(rel) is 0, give back 0.
+Let parts be an empty list.
+Let count be retained_text_split(parts, rel, "/").
+Let index be 0.
+Repeat while index is less than the length of parts.
+Let part be archive_list_text(parts, index).
+If string_length(part) is 0 or part is "." or part is "..", give back 0.
+Increase index by 1.
+Done.
+Give back 1.
+Done.
+
+To embodiment_inject_audience with raw_out (Text) returning Text.
+Let trimmed be the trimmed of raw_out.
+Let tokens be provider_json_tokens(trimmed).
+If tokens is 0 or provider_unique_objects(tokens) is 0 or not (provider_kind(tokens, 0) is "{").
+Give back trimmed.
+Done.
+If provider_member(tokens, 0, "audience") is at least 0.
+Give back trimmed.
+Done.
+If provider_kind(tokens, 1) is "}".
+Give back "{\"audience\":\"public-system\"}".
+Done.
+Give back "{\"audience\":\"public-system\"," joined with ptr_to_str(substring(trimmed, 1, string_length(trimmed) - 1)).
 Done.
 
 To embodiment_brief_path with is_admin (Number) returning Text.
@@ -94,9 +127,23 @@ Let tokens be provider_json_tokens(trimmed).
 If tokens is 0 or provider_unique_objects(tokens) is 0 or not (provider_kind(tokens, 0) is "{").
 Give back "".
 Done.
-Let prefix be substring(trimmed, 0, string_length(trimmed) - 1).
-Let sep be ",".
-If provider_kind(tokens, 1) is "}", change sep to "".
+Let k_idx be 1.
+Repeat while not (provider_kind(tokens, k_idx) is "}").
+If not (provider_kind(tokens, k_idx) is "string"), give back "".
+Let k_name be provider_value(tokens, k_idx).
+If string_length(k_name) is greater than 0 and get_character(k_name, 0) is 95.
+Give back "".
+Done.
+Change k_idx to provider_after(tokens, k_idx + 2).
+If k_idx is less than 0, give back "".
+If provider_kind(tokens, k_idx) is ",", increase k_idx by 1.
+Done.
+Let prefix be "{".
+Let sep be "".
+If not (provider_kind(tokens, 1) is "}").
+Change prefix to ptr_to_str(substring(trimmed, 0, string_length(trimmed) - 1)).
+Change sep to ",".
+Done.
 Let out be prefix joined with (sep joined with ("\"_hub_token\":" joined with provider_quote(token))).
 Change out to out joined with (",\"_run_id\":" joined with provider_quote(run_id)).
 If is_admin is 1.
@@ -154,10 +201,7 @@ If string_length(detail) is 0, change detail to st.
 Give back "{\"status\":\"embodiment-hub-error\",\"audience\":\"public-system\",\"cause\":" joined with (provider_quote(st) joined with (",\"detail\":" joined with (provider_quote(detail) joined with "}"))).
 Done.
 Let raw_out be the trimmed of archive_list_text(resp, 2).
-If string_length(raw_out) is at least 2 and substring(raw_out, 0, 1) is "{" and string_index_of(raw_out, "\"audience\"") is less than 0.
-Give back "{\"audience\":\"public-system\"," joined with substring(raw_out, 1, string_length(raw_out) - 1).
-Done.
-Give back raw_out.
+Give back embodiment_inject_audience(raw_out).
 Done.
 
 # Validate and load a verified visual frame from a body_perceive or body_act tool result.
@@ -170,7 +214,11 @@ Give back ["no-frame", "", "", ""].
 Done.
 Let f_path be provider_value(result_tokens, f_path_idx).
 Let root be embodiment_frames_root().
-If string_length(f_path) is at most string_length(root) or not (string_index_of(f_path, root) is 0) or string_index_of(f_path, "..") is at least 0.
+If string_length(f_path) is at most string_length(root) or not (string_index_of(f_path, root) is 0).
+Give back ["invalid-frame-path", "", "", ""].
+Done.
+Let f_rel be ptr_to_str(substring(f_path, string_length(root), string_length(f_path) - string_length(root))).
+If embodiment_relative_path_safe(f_rel) is 0.
 Give back ["invalid-frame-path", "", "", ""].
 Done.
 Let f_sha_idx be provider_member(result_tokens, result_field, "frame_sha256").

@@ -7,6 +7,7 @@ Use "../archive/file_text".
 # path below an already opened directory descriptor. Darwin constants below
 # are ABI flags, not file-size or workspace-depth limits.
 To workspace_root_open with library (Number) and path (Text) returning Number.
+If library is 0, give back -1.
 Let open_function be ep_dlsym(library, "open").
 If open_function is 0, give back -1.
 Give back socket_signed_result(ep_dlcall2(open_function, str_to_ptr(path), 554696704)).
@@ -28,6 +29,7 @@ Done.
 # Regular single-link files only. A FIFO is opened nonblocking and rejected;
 # directories, devices and hard links do not become file tool inputs.
 To workspace_regular_file with library (Number) and descriptor (Number) returning Number.
+If library is 0, give back 0.
 Let inspect be ep_dlsym(library, "fstat").
 If inspect is 0, give back 0.
 Let information be an empty list.

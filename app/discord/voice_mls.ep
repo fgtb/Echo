@@ -1,6 +1,7 @@
 Use "voice_dave".
 Use "../archive/history".
 Use "os".
+Use "../retained_text".
 
 # The worker supplies this list from current authenticated voice membership,
 # never from a model argument or a message embedded in an MLS payload.
@@ -28,7 +29,7 @@ To discord_dave_input with state (List), pointer (Number), count (Number), and n
 If discord_dave_failures(state) is not 0 or the item 1 of state is 0 or pointer is 0 or count is less than 1 or count is greater than 16777216.
 Give back 0.
 Done.
-Give back ep_dlsym(the first item of state, name) is not 0.
+Give back echo_dlsym(the first item of state, name) is not 0.
 Done.
 
 # Copies and frees library-owned output in the same call. An empty result is
@@ -36,12 +37,12 @@ Done.
 To discord_dave_owned_copy with library (Number), pointer (Number), and count (Number) returning List.
 If pointer is 0, give back 0.
 If count is less than 1 or count is greater than 16777216.
-Let released be ep_dlcall1(ep_dlsym(library, "daveFree"), pointer).
+Let released be ep_dlcall1(echo_dlsym(library, "daveFree"), pointer).
 Give back 0.
 Done.
 Let output be alloc_bytes(count).
 If output is 0.
-Let released be ep_dlcall1(ep_dlsym(library, "daveFree"), pointer).
+Let released be ep_dlcall1(echo_dlsym(library, "daveFree"), pointer).
 Give back 0.
 Done.
 Let index be 0.
@@ -49,7 +50,7 @@ Repeat while index is less than count.
 Let copied be poke_byte(output, index, peek_byte(pointer, index)).
 Increase index by 1.
 Done.
-Let released be ep_dlcall1(ep_dlsym(library, "daveFree"), pointer).
+Let released be ep_dlcall1(echo_dlsym(library, "daveFree"), pointer).
 Let blob be an empty list.
 Let added be append_list(blob, output).
 Change added to append_list(blob, count).
@@ -60,7 +61,7 @@ To discord_dave_external_sender with state (List), pointer (Number), and count (
 If discord_dave_input(state, pointer, count, "daveSessionSetExternalSender") is 0.
 Give back 0.
 Done.
-Let applied be ep_dlcall3(ep_dlsym(the first item of state, "daveSessionSetExternalSender"), the item 1 of state, pointer, count).
+Let applied be ep_dlcall3(echo_dlsym(the first item of state, "daveSessionSetExternalSender"), the item 1 of state, pointer, count).
 Give back discord_dave_failures(state) is 0.
 Done.
 
@@ -71,10 +72,10 @@ Done.
 Let library be the first item of state.
 Let output be research_native_words(1).
 Let size be research_native_words(1).
-Let processed be ep_dlcall7(ep_dlsym(library, "daveSessionProcessProposals"), the item 1 of state, pointer, count, get_list_data_ptr(users), the length of users, get_list_data_ptr(output), get_list_data_ptr(size)).
+Let processed be ep_dlcall7(echo_dlsym(library, "daveSessionProcessProposals"), the item 1 of state, pointer, count, get_list_data_ptr(users), the length of users, get_list_data_ptr(output), get_list_data_ptr(size)).
 If discord_dave_failures(state) is not 0.
 If the first item of output is not 0.
-Let released be ep_dlcall1(ep_dlsym(library, "daveFree"), the first item of output).
+Let released be ep_dlcall1(echo_dlsym(library, "daveFree"), the first item of output).
 Done.
 Give back history_status("mls-proposals-failed").
 Done.
@@ -102,8 +103,8 @@ Change disposition to "joined".
 Done.
 Let ids be research_native_words(1).
 Let size be research_native_words(1).
-Let fetched be ep_dlcall3(ep_dlsym(library, get_name), result, get_list_data_ptr(ids), get_list_data_ptr(size)).
-Let destroyed be ep_dlcall1(ep_dlsym(library, destroy_name), result).
+Let fetched be ep_dlcall3(echo_dlsym(library, get_name), result, get_list_data_ptr(ids), get_list_data_ptr(size)).
+Let destroyed be ep_dlcall1(echo_dlsym(library, destroy_name), result).
 Let count be the first item of size.
 Let pointer be the first item of ids.
 Let roster be an empty list.
@@ -120,10 +121,10 @@ Let added be append_list(roster, user).
 Increase index by 1.
 Done.
 If pointer is not 0.
-Let released be ep_dlcall1(ep_dlsym(library, "daveFree"), pointer).
+Let released be ep_dlcall1(echo_dlsym(library, "daveFree"), pointer).
 Done.
 If valid is 0 or discord_dave_failures(state) is not 0.
-Let failed be ep_dlcall3(ep_dlsym(the item 2 of state, "echo_voice_failure_callback"), str_to_ptr("roster"), str_to_ptr("unexpected-roster"), the item 3 of state).
+Let failed be ep_dlcall3(echo_dlsym(the item 2 of state, "echo_voice_failure_callback"), str_to_ptr("roster"), str_to_ptr("unexpected-roster"), the item 3 of state).
 Give back history_status("unexpected-mls-roster").
 Done.
 Let output be history_status(disposition).
@@ -136,14 +137,14 @@ If discord_dave_input(state, pointer, count, "daveSessionProcessCommit") is 0 or
 Give back history_status("invalid-mls-commit").
 Done.
 Let library be the first item of state.
-Let result be ep_dlcall3(ep_dlsym(library, "daveSessionProcessCommit"), the item 1 of state, pointer, count).
+Let result be ep_dlcall3(echo_dlsym(library, "daveSessionProcessCommit"), the item 1 of state, pointer, count).
 If result is 0, give back history_status("mls-commit-failed").
-If discord_dave_failures(state) is not 0 or ep_dlcall1(ep_dlsym(library, "daveCommitResultIsFailed"), result) is not 0.
-Let destroyed be ep_dlcall1(ep_dlsym(library, "daveCommitResultDestroy"), result).
+If discord_dave_failures(state) is not 0 or ep_dlcall1(echo_dlsym(library, "daveCommitResultIsFailed"), result) is not 0.
+Let destroyed be ep_dlcall1(echo_dlsym(library, "daveCommitResultDestroy"), result).
 Give back history_status("mls-commit-failed").
 Done.
-If ep_dlcall1(ep_dlsym(library, "daveCommitResultIsIgnored"), result) is not 0.
-Let destroyed be ep_dlcall1(ep_dlsym(library, "daveCommitResultDestroy"), result).
+If ep_dlcall1(echo_dlsym(library, "daveCommitResultIsIgnored"), result) is not 0.
+Let destroyed be ep_dlcall1(echo_dlsym(library, "daveCommitResultDestroy"), result).
 Give back history_status("ignored").
 Done.
 Give back discord_dave_roster(state, result, 0, users).
@@ -153,7 +154,7 @@ To discord_dave_welcome with state (List), pointer (Number), count (Number), and
 If discord_dave_input(state, pointer, count, "daveSessionProcessWelcome") is 0 or discord_dave_users_valid(users) is 0.
 Give back history_status("invalid-mls-welcome").
 Done.
-Let result be ep_dlcall5(ep_dlsym(the first item of state, "daveSessionProcessWelcome"), the item 1 of state, pointer, count, get_list_data_ptr(users), the length of users).
+Let result be ep_dlcall5(echo_dlsym(the first item of state, "daveSessionProcessWelcome"), the item 1 of state, pointer, count, get_list_data_ptr(users), the length of users).
 If result is 0, give back history_status("mls-welcome-failed").
 Give back discord_dave_roster(state, result, 1, users).
 Done.

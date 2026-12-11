@@ -1,10 +1,11 @@
 Use "capture_activation".
+Use "../retained_text".
 
 # Validate the actual IEEE754 float32 payload without converting its values.
 # The pinned ABI is little endian; each four-byte word is zero-extended.
 To research_f32_finite with system (Number), pointer (Number), and count (Number) returning Number.
 Let word be [0].
-Let copy be ep_dlsym(system, "memcpy").
+Let copy be echo_dlsym(system, "memcpy").
 Let index be 0.
 Repeat while index is less than count.
 Let ignored be ep_dlcall3(copy, get_list_data_ptr(word), pointer + index * 4, 4).
@@ -23,7 +24,7 @@ Done.
 To research_intervention_callback with tensor (Number), ask (Number), and state (List) returning Number.
 Let library be the first item of state.
 Let system be the item 1 of state.
-Let name be ptr_to_str(ep_dlcall1(ep_dlsym(library, "ggml_get_name"), tensor)).
+Let name be ptr_to_str(ep_dlcall1(echo_dlsym(library, "ggml_get_name"), tensor)).
 If not (name is ptr_to_str(the item 2 of state)).
 If ask is not 0, give back 0.
 Give back 1.
@@ -45,29 +46,29 @@ Give back 0.
 Done.
 Give back 1.
 Done.
-Let vector be ep_dlcall1(ep_dlsym(system, "malloc"), bytes).
+Let vector be ep_dlcall1(echo_dlsym(system, "malloc"), bytes).
 If vector is 0.
 Let changed be set_list(state, 5, 1).
 Give back 0.
 Done.
-Let ignored be ep_dlcall4(ep_dlsym(library, "ggml_backend_tensor_get"), tensor, vector, the item 7 of state - bytes, bytes).
+Let ignored be ep_dlcall4(echo_dlsym(library, "ggml_backend_tensor_get"), tensor, vector, the item 7 of state - bytes, bytes).
 Let changed be set_list(state, 9, vector).
 Change changed to set_list(state, 10, bytes).
 Give back 1.
 Done.
 Let changed be set_list(state, 4, the item 4 of state + 1).
 If mode is 2, give back 1.
-Let bytes be ep_dlcall1(ep_dlsym(library, "ggml_nbytes"), tensor).
+Let bytes be ep_dlcall1(echo_dlsym(library, "ggml_nbytes"), tensor).
 If bytes is not the item 7 of state.
 Change changed to set_list(state, 5, 1).
 Give back 0.
 Done.
-Let storage be ep_dlcall1(ep_dlsym(system, "malloc"), bytes).
+Let storage be ep_dlcall1(echo_dlsym(system, "malloc"), bytes).
 If storage is 0.
 Change changed to set_list(state, 5, 1).
 Give back 0.
 Done.
-Let ignored be ep_dlcall4(ep_dlsym(library, "ggml_backend_tensor_get"), tensor, storage, 0, bytes).
+Let ignored be ep_dlcall4(echo_dlsym(library, "ggml_backend_tensor_get"), tensor, storage, 0, bytes).
 Let scale be [the item 11 of state].
 Let row_bytes be the item 10 of state.
 Let offset be 0.
@@ -78,9 +79,9 @@ Increase offset by row_bytes.
 Done.
 Let finite be research_f32_finite(system, storage, bytes / 4).
 If finite is 1.
-Change ignored to ep_dlcall4(ep_dlsym(library, "ggml_backend_tensor_set"), tensor, storage, 0, bytes).
+Change ignored to ep_dlcall4(echo_dlsym(library, "ggml_backend_tensor_set"), tensor, storage, 0, bytes).
 Done.
-Change ignored to ep_dlcall1(ep_dlsym(system, "free"), storage).
+Change ignored to ep_dlcall1(echo_dlsym(system, "free"), storage).
 If finite is not 1.
 Change changed to set_list(state, 5, 1).
 Give back 0.

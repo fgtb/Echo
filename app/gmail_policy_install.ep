@@ -10,6 +10,7 @@ Say "Expected Echo archive, run, proposal, charter, protected output directory a
 Give back 1.
 Done.
 Let system be ep_dlopen("/usr/lib/libSystem.B.dylib").
+If system is 0, give back 2.
 Let effective be ep_dlsym(system, "geteuid").
 If effective is 0 or ep_dlcall0(effective) is not 0.
 Say "Policy installation requires macOS administrator authentication.".

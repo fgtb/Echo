@@ -8,9 +8,14 @@ Give back 0.
 Done.
 Let library be ep_dlopen("/usr/lib/libsqlite3.dylib").
 If library is 0, give back 0.
+Let open_fn be ep_dlsym(library, "sqlite3_open_v2").
+If open_fn is 0.
+Let closed be ep_dlclose(library).
+Give back 0.
+Done.
 Let handle be an empty list.
 Let added be append_list(handle, 0).
-Let opened be ep_dlcall4(ep_dlsym(library, "sqlite3_open_v2"), str_to_ptr(path), get_list_data_ptr(handle), 1, 0).
+Let opened be ep_dlcall4(open_fn, str_to_ptr(path), get_list_data_ptr(handle), 1, 0).
 Let database be the first item of handle.
 If opened is not 0.
 If database is not 0, let closed be sql_close(database).

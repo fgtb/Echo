@@ -1,4 +1,5 @@
 Use "backup_bundle".
+Use "../retained_text".
 
 # A retained top-level manifest hash is the recovery trust input. Paths from
 # the original profile are documentary only; recovery reads exclusively from
@@ -69,11 +70,11 @@ Give back 1.
 Done.
 
 To restore_bundle_copy with library (Number), tokens (List), bundle (Text), destination (Text), and expected (Text) returning Number.
-If ep_dlcall2(ep_dlsym(library, "mkdir"), str_to_ptr(destination), 448) is not 0.
+If ep_dlcall2(echo_dlsym(library, "mkdir"), str_to_ptr(destination), 448) is not 0.
 Give back 1.
 Done.
 Let attachment_root be destination joined with "/registered-attachments".
-If ep_dlcall2(ep_dlsym(library, "mkdir"), str_to_ptr(attachment_root), 448) is not 0.
+If ep_dlcall2(echo_dlsym(library, "mkdir"), str_to_ptr(attachment_root), 448) is not 0.
 Give back 1.
 Done.
 If attachment_restore(bundle joined with "/archive.sqlite", bundle joined with "/registered-attachments", destination joined with "/archive.sqlite", attachment_root) is not 0.

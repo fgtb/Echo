@@ -1,4 +1,5 @@
 Use "voice_media_epoch".
+Use "../retained_text".
 
 # Pending transition owns a native ratchet and authenticator captured together,
 # plus retained library/session/user identity. Later MLS commits cannot replace
@@ -8,7 +9,7 @@ If snapshot is 0 or the length of snapshot is not 5, give back 0.
 Let library be the first item of snapshot.
 If library is 0, give back 1.
 If the item 1 of snapshot is not 0.
-Let destroyed be ep_dlcall1(ep_dlsym(library, "daveKeyRatchetDestroy"), the item 1 of snapshot).
+Let destroyed be ep_dlcall1(echo_dlsym(library, "daveKeyRatchetDestroy"), the item 1 of snapshot).
 Done.
 Let released be discord_voice_blob_release(the item 2 of snapshot).
 Let changed be set_list(snapshot, 0, 0).
@@ -38,7 +39,7 @@ If auth is 0.
 Let closed be ep_dlclose(library).
 Give back 0.
 Done.
-Let ratchet be ep_dlcall2(ep_dlsym(library, "daveSessionGetKeyRatchet"), the item 1 of session, str_to_ptr(user)).
+Let ratchet be ep_dlcall2(echo_dlsym(library, "daveSessionGetKeyRatchet"), the item 1 of session, str_to_ptr(user)).
 Let snapshot be an empty list.
 Change snapshot to [echo_any(library), echo_any(ratchet), echo_any(auth), echo_any(session), echo_any(user)].
 If ratchet is 0 or discord_dave_failures(session) is not 0.
@@ -98,7 +99,7 @@ Let retained be an empty list.
 Change retained to [pointer, count].
 Let name be "daveDecryptorTransitionToKeyRatchet".
 If the item 3 of media is 1, change name to "daveEncryptorSetKeyRatchet".
-Let changed be ep_dlcall2(ep_dlsym(the first item of media, name), the item 1 of media, the item 1 of snapshot).
+Let changed be ep_dlcall2(echo_dlsym(the first item of media, name), the item 1 of media, the item 1 of snapshot).
 Let released be discord_voice_blob_release(old).
 Change changed to set_list(epoch, 2, retained).
 If discord_dave_failures(session) is not 0.
