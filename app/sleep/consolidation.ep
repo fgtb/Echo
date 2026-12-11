@@ -42,7 +42,7 @@ To sleep_note_name with watermark (Number) returning Text, give back sleep_note_
 # kinds and hex digests contain no braces, so a depth scan needs no string
 # lexer and allocates nothing. A malformed value reads as empty or partial.
 To sleep_json_length with text (Text) returning Number.
-Let length be the length of text.
+Let length be string_length(text).
 Let cursor be 0.
 Let depth be 0.
 Let items be 0.
@@ -62,9 +62,9 @@ Done.
 # search advances from offset + 1 + inner, never from a slice-relative index
 # alone. Pure and deterministic; a zero-length needle counts as none.
 To sleep_count_occurrences with text (Text) and needle (Text) returning Number.
-Let needle_length be the length of needle.
+Let needle_length be string_length(needle).
 If needle_length is 0, give back 0.
-Let length be the length of text.
+Let length be string_length(text).
 Let seen be 0.
 Let offset be string_index_of(text, needle).
 Repeat while not (offset is less than 0).
@@ -82,7 +82,7 @@ Done.
 # and no JSON parser allocation is needed for a bounded window.
 To sleep_json_items with text (Text) returning List.
 Let items be an empty list.
-Let length be the length of text.
+Let length be string_length(text).
 Let cursor be 0.
 Let depth be 0.
 Let current be "".
@@ -162,7 +162,7 @@ Done.
 # recovery is a reread; nothing else has to be tracked.
 To sleep_watermark with database (Number) and scope (Text) returning Number.
 Let text be sleep_scalar(database, "SELECT CAST(COALESCE(MAX(CAST(substr(json_extract(payload,'$.name'),1 + LENGTH(?1)) AS INTEGER)),-1) AS TEXT) FROM echo_events WHERE kind='scratchpad_revision' AND json_extract(payload,'$.principal')=?2 AND substr(json_extract(payload,'$.name'),1,LENGTH(?1))=?1 AND json_extract(payload,'$.deleted')=0;", [sleep_note_prefix(), scope]).
-If the length of text is 0, give back -1.
+If string_length(text) is 0, give back -1.
 Give back string_to_int(text).
 Done.
 
@@ -176,7 +176,7 @@ Done.
 
 To sleep_upper_bound with database (Number), session (Text), and run (Text) returning Number.
 Let text be sleep_scalar(database, "SELECT CAST(COALESCE(MAX(e.sequence),-1) AS TEXT) FROM echo_events e WHERE " joined with sleep_settled_condition(), [session, run, run]).
-If the length of text is 0, give back -1.
+If string_length(text) is 0, give back -1.
 Give back string_to_int(text).
 Done.
 
@@ -228,7 +228,7 @@ Done.
 Let owner be agent_run_read(database, run).
 If owner is 0, give back "{\"status\":\"unknown-run\",\"effects\":\"none\"}".
 Let scope be scratchpad_scope(database, run).
-If the length of scope is 0.
+If string_length(scope) is 0.
 Give back "{\"status\":\"not-authorized\",\"effects\":\"none\"}".
 Done.
 Let session be archive_list_text(owner, 0).
@@ -274,7 +274,7 @@ Done.
 Let owner be agent_run_read(database, run).
 If owner is 0, give back "{\"status\":\"unknown-run\",\"effects\":\"none\"}".
 Let scope be scratchpad_scope(database, run).
-If the length of scope is 0.
+If string_length(scope) is 0.
 Give back "{\"status\":\"not-authorized\",\"effects\":\"none\"}".
 Done.
 Let session be archive_list_text(owner, 0).
@@ -326,7 +326,7 @@ Repeat while idx is less than the length of items.
 Let item be the item idx of items.
 Increase idx by 1.
 Let run_id be provider_value(tokens, item).
-If the length of run_id is greater than 0.
+If string_length(run_id) is greater than 0.
 Let res be sleep_consolidation_run(database, run_id).
 If (res contains "\"status\":\"consolidated\"") is 1, give back res.
 Done.

@@ -3,13 +3,13 @@ Use "../fixtures/json_fixture".
 Use "../fixtures/generation_fixture".
 
 To recap_fixture_reply with listener (List), method (Text), path (Text), body (Text), and response (Text) returning Number.
-Let wire be "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: " joined with int_to_string(the length of response).
+Let wire be "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: " joined with int_to_string(string_length(response)).
 Change wire to wire joined with ("\r\n\r\n" joined with response).
 Let completed be channel.
 If body contains "CURRENT RUNTIME TIME".
-Spawn temporal_json_fixture(listener, method, path, body, wire, completed).
+Spawn temporal_json_fixture(echo_list_copy(listener), method, path, body, wire, completed).
 Otherwise.
-Spawn json_fixture(listener, method, path, body, wire, completed).
+Spawn json_fixture(echo_list_copy(listener), method, path, body, wire, completed).
 Done.
 Give back receive from completed.
 Done.
@@ -21,7 +21,7 @@ Increase failed by recap_fixture_reply(listener, "GET", "/props", "", "{\"defaul
 Increase failed by recap_fixture_reply(listener, "POST", "/v1/chat/completions/input_tokens", body, "{\"input_tokens\":1000}").
 Let data be "{\"choices\":[{\"index\":0,\"delta\":{\"content\":" joined with (provider_quote(candidate) joined with "},\"finish_reason\":\"stop\"}]}").
 Let generated be channel.
-Spawn generation_fixture(listener, data, generated).
+Spawn generation_fixture(echo_list_copy(listener), data, generated).
 Let result be receive from generated.
 Send failed + result to completed.
 Give back 0.
@@ -31,7 +31,7 @@ To acceptance_fixture with listener (List), body (Text), counted (Text), change_
 Let media be recap_fixture_reply(listener, "GET", "/props", "", "{}").
 Let failed be media + recap_fixture_reply(listener, "GET", "/v1/models", "", "{\"data\":[{\"id\":\"fixture\",\"meta\":{\"n_ctx\":262144,\"n_ctx_train\":262144}}]}").
 Increase failed by recap_fixture_reply(listener, "GET", "/props", "", "{\"default_generation_settings\":{\"n_ctx\":262144,\"params\":{\"n_predict\":-1}}}").
-If the length of change_path is greater than 0.
+If string_length(change_path) is greater than 0.
 Let changed_database be archive_open(change_path).
 If changed_database is 0, increase failed by 1.
 Otherwise.
@@ -85,7 +85,7 @@ Done.
 Let token be the item content of tokens.
 Let start be the item 1 of token.
 Let finish be the item 2 of token.
-Give back substring(body, 0, start) joined with (provider_quote("current clock verified separately") joined with substring(body, finish, the length of body - finish)).
+Give back substring(body, 0, start) joined with (provider_quote("current clock verified separately") joined with substring(body, finish, string_length(body) - finish)).
 Done.
 
 To temporal_json_fixture with listener (List), method (Text), path (Text), expected (Text), response (Text), and completed (Number) returning Number.
@@ -123,7 +123,7 @@ Let actual be ptr_to_str(builder_to_string(builder)).
 If temporal_stable_body(actual) is "missing-current-clock" or not (temporal_stable_body(actual) is temporal_stable_body(expected)).
 Change failed to 1.
 Done.
-Let sent be socket_write_all(the first item of listener, descriptor, -1, str_to_ptr(response), the length of response).
+Let sent be socket_write_all(the first item of listener, descriptor, -1, str_to_ptr(response), string_length(response)).
 If not (archive_list_text(sent, 0) is "sent"), change failed to 1.
 Let released be http_stream_release(reader).
 Let closed be net_close(descriptor).
@@ -144,7 +144,7 @@ Let body be recap_structured_body(recap_request_body("fixture", recap_sources(da
 Let listener be local_socket_listen(0).
 Let completed be channel.
 Let candidate_copy be candidate joined with "".
-Spawn recap_fixture(listener, body, candidate_copy, completed).
+Spawn recap_fixture(echo_list_copy(listener), body, candidate_copy, completed).
 Let result be recap_generate(database, "session", "original", "recap-request", "fixture", the item 2 of listener, 100, -1, 4096).
 Let fixture_result be receive from completed.
 If fixture_result is not 0 or not (ptr_to_str(the first item of result) is "structure-valid") or not (ptr_to_str(the item 1 of result) is candidate).
@@ -160,7 +160,7 @@ Change report to report joined with ",\"source_end\":\"original\",\"records\":[{
 Let review_body be recap_structured_body(recap_review_body("fixture", recap_sources(database, "session", "original"), candidate), provider_llama_profile("fixture", 1), 1).
 Let reviewed be channel.
 Let report_copy be report joined with "".
-Spawn recap_fixture(listener, review_body, report_copy, reviewed).
+Spawn recap_fixture(echo_list_copy(listener), review_body, report_copy, reviewed).
 Let review_result be recap_review_generate(database, "session", "original", candidate, "review-request", "fixture", the item 2 of listener, 100, -1, 4096).
 Let review_fixture be receive from reviewed.
 If review_fixture is not 0 or not (ptr_to_str(the first item of review_result) is "review-pass") or not (ptr_to_str(the item 1 of review_result) is report).
@@ -177,7 +177,7 @@ Let rejected_receipt be recap_accept(database, "session", "run", "recap-request:
 If not (rejected_receipt is "invalid-receipt"), give back 1.
 Let too_large_body be acceptance_expected_body(database, "too-large", candidate).
 Let too_large_done be channel.
-Spawn acceptance_fixture(listener, too_large_body, "{\"input_tokens\":262144}", "", too_large_done).
+Spawn acceptance_fixture(echo_list_copy(listener), too_large_body, "{\"input_tokens\":262144}", "", too_large_done).
 Let refused be recap_accept(database, "session", "run", "recap-request:candidate", "review-request:review", "too-large", "fixture", the item 2 of listener, 100, -1, 4096).
 Let too_large_fixture be receive from too_large_done.
 If too_large_fixture is not 0 or not (refused is "compaction-required") or checkpoint_read_active(database, "session") is not 0.
@@ -186,7 +186,7 @@ Give back 1.
 Done.
 Let changed_body be acceptance_expected_body(database, "changed", candidate).
 Let changed_done be channel.
-Spawn acceptance_fixture(listener, changed_body, "{\"input_tokens\":1000}", get_argument(1), changed_done).
+Spawn acceptance_fixture(echo_list_copy(listener), changed_body, "{\"input_tokens\":1000}", get_argument(1), changed_done).
 Let changed_result be recap_accept(database, "session", "run", "recap-request:candidate", "review-request:review", "changed", "fixture", the item 2 of listener, 100, -1, 4096).
 Let changed_fixture be receive from changed_done.
 If changed_fixture is not 0 or not (changed_result is "context-changed") or checkpoint_read_active(database, "session") is not 0.
@@ -199,7 +199,7 @@ Done.
 Let accepted_body be acceptance_expected_body(database, "accepted", candidate).
 Let accepted_done be channel.
 Let expected_copy be accepted_body joined with "".
-Spawn acceptance_fixture(listener, expected_copy, "{\"input_tokens\":1000}", "", accepted_done).
+Spawn acceptance_fixture(echo_list_copy(listener), expected_copy, "{\"input_tokens\":1000}", "", accepted_done).
 Let accepted be recap_accept(database, "session", "run", "recap-request:candidate", "review-request:review", "accepted", "fixture", the item 2 of listener, 100, -1, 4096).
 Let accepted_fixture be receive from accepted_done.
 If accepted_fixture is not 0 or not (accepted is "activated").

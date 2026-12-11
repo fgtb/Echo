@@ -49,7 +49,7 @@ For each user in roster.
 If ptr_to_str(user) is archive_list_text(epoch, 1), change eligible to 1.
 Done.
 Let found be 0.
-For each row in the item 3 of queue.
+For each row in echo_list(the item 3 of queue).
 If the first item of row is transition and the item 1 of row is at least the item 4 of queue.
 Change found to 1.
 Done.

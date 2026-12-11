@@ -40,7 +40,7 @@ If node_status is 0.
 If agent_cancel_run(database, run) is not 0, give back "cancellation-error".
 Give back "cancelled".
 Done.
-If state is "ready" and the length of service_stop is greater than 0 and file_exists(service_stop).
+If state is "ready" and string_length(service_stop) is greater than 0 and file_exists(service_stop).
 Let question be questions_pending(database, run).
 If not (question is "null") and (question contains "question-read-error") is 0.
 Let explicit_cancel be history_collect_one(checkpoint_prepare(database, "SELECT run FROM echo_cancel_requests WHERE run=?1;", [run])).
@@ -89,14 +89,14 @@ Otherwise if state is "ready":
     If not (rebuild is "none"), give back rebuild.
     Let assembly_started be ep_time_now_ms().
     Let selected be agent_media_profile(database, run, profile, cancellation_reader, read_size).
-    If the length of selected is 0, give back "media-provider-unavailable".
+    If string_length(selected) is 0, give back "media-provider-unavailable".
     Change profile to selected.
     Change provider_config to provider_json_tokens(profile).
     Change model to provider_value(provider_config, provider_member(provider_config, 0, "model")).
     Let media_finished be ep_time_now_ms().
     Change recall_access to discord_access_continuation_snapshot(recall_access).
     Let messages be session_messages_access_snapshot(database, archive_list_text(row, 0), run, recall_access).
-    If the length of messages is 0, give back "context-recovery-required".
+    If string_length(messages) is 0, give back "context-recovery-required".
     Let context_finished be ep_time_now_ms().
     Let reasoning_effort be "".
     If provider_value(provider_config, provider_member(provider_config, 0, "adapter")) is "llama.cpp".
@@ -115,8 +115,8 @@ Otherwise if state is "ready":
     Let status be archive_list_text(decision, 0).
     If status is "compaction-required" and provider_value(provider_config, provider_member(provider_config, 0, "adapter")) is "llama.cpp".
     Let shorter be session_messages_access_snapshot_history(database, archive_list_text(row, 0), run, recall_access, 1).
-    If the length of shorter is 0, give back "context-recovery-required".
-    If the length of shorter is less than the length of messages.
+    If string_length(shorter) is 0, give back "context-recovery-required".
+    If string_length(shorter) is less than string_length(messages).
     Change body to session_request_body_owned_effort(database, run, model, shorter, reasoning_effort).
     Change decision to agent_generate_provider_headroom_at(database, run, archive_list_text(row, 3), agent_identity(), body, profile, output_reserve, soft_cap, cancellation_reader, read_size, "0").
     Change status to archive_list_text(decision, 0).
@@ -147,7 +147,7 @@ Otherwise if state is "ready":
     Increase provider_retries by 1.
     Let sleep_step be 0.
     Repeat while sleep_step is less than 20.
-    If the length of service_stop is greater than 0 and file_exists(service_stop).
+    If string_length(service_stop) is greater than 0 and file_exists(service_stop).
     Give back "service-stopped".
     Done.
     If agent_cancellation_pending(library, cancellation_reader) is 1.
@@ -199,7 +199,7 @@ Let memory_done be channel.
 Let memory_path be archive_main_path(database).
 Let memory_run be run joined with "".
 Let memory_profile be effective joined with "".
-Let memory_parallel be the length of memory_path is greater than 0.
+Let memory_parallel be string_length(memory_path) is greater than 0.
 Let memory_gate be an empty list.
 If memory_parallel.
 Let memory_start be channel.

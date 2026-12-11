@@ -63,7 +63,7 @@ Let journal be discord_store_open(get_argument(3), get_argument(7)).
 Let database be discord_agent_open(get_argument(4), get_argument(7)).
 If journal is 0 or database is 0, give back 4.
 Let anchor be archive_runtime_anchor(journal, system).
-If the length of anchor is 0, give back 5.
+If string_length(anchor) is 0, give back 5.
 Let descriptor be native_open_mode(system, anchor joined with ".interaction-actions", 16777986, 384).
 Let lock_function be ep_dlsym(system, "flock").
 If descriptor is less than 0 or lock_function is 0 or socket_signed_result(ep_dlcall2(lock_function, descriptor, 6)) is not 0.
@@ -71,17 +71,17 @@ Give back 5.
 Done.
 If discord_action_worker_schema(journal) is not 0, give back 6.
 If discord_message_actions_schema(journal) is not 0, give back 6.
-Let speech_config be [get_argument(1), token, get_argument(3), get_argument(4), get_argument(7), guilds, admins, get_argument(5), get_argument(6)].
+Let speech_config be [echo_any(get_argument(1)), echo_any(token), echo_any(get_argument(3)), echo_any(get_argument(4)), echo_any(get_argument(7)), echo_any(guilds), echo_any(admins), echo_any(get_argument(5)), echo_any(get_argument(6))].
 Let speech_stop be channel.
 Let speech_done be channel.
 Let speech_waits be [speech_done].
 Let speech_joined be 0.
-Spawn discord_speak_worker(speech_config, speech_stop, speech_done).
-Let echoplays_config be [get_argument(1), token, get_argument(3), get_argument(7), guilds, get_argument(5)].
+Spawn discord_speak_worker(echo_list_copy(speech_config), speech_stop, speech_done).
+Let echoplays_config be [echo_any(get_argument(1)), echo_any(token), echo_any(get_argument(3)), echo_any(get_argument(7)), echo_any(guilds), echo_any(get_argument(5))].
 Let echoplays_stop be channel.
 Let echoplays_done be channel.
 Let echoplays_joined be 0.
-Spawn discord_echoplays_worker(echoplays_config, echoplays_stop, echoplays_done).
+Spawn discord_echoplays_worker(echo_list_copy(echoplays_config), echoplays_stop, echoplays_done).
 Let terminal_config be an empty list.
 Let added be append_list(terminal_config, get_argument(1)).
 Change added to append_list(terminal_config, token).
@@ -92,7 +92,7 @@ Change added to append_list(terminal_config, get_argument(5)).
 Change added to append_list(terminal_config, get_argument(6)).
 Let terminal_stop be channel.
 Let terminal_completed be channel.
-Spawn discord_voice_recording_terminal_worker(terminal_config, terminal_stop, terminal_completed).
+Spawn discord_voice_recording_terminal_worker(echo_list_copy(terminal_config), terminal_stop, terminal_completed).
 Let archive_root be ptr_to_str(get_env("ECHO_DISCORD_RECORDING_ROOT")).
 Let archive_stop be channel.
 Let archive_completed be channel.
@@ -100,7 +100,7 @@ Let archive_waits be an empty list.
 Change added to append_list(archive_waits, archive_completed).
 Let archive_joined be 1.
 Let archive_status be 0.
-If the length of archive_root is greater than 0.
+If string_length(archive_root) is greater than 0.
 Let archive_config be an empty list.
 Change added to append_list(archive_config, get_argument(1)).
 Change added to append_list(archive_config, token).
@@ -113,7 +113,7 @@ Change added to append_list(archive_config, admins).
 Change added to append_list(archive_config, get_argument(5)).
 Change added to append_list(archive_config, get_argument(6)).
 Change archive_joined to 0.
-Spawn discord_voice_recording_archive_worker(archive_config, archive_stop, archive_completed).
+Spawn discord_voice_recording_archive_worker(echo_list_copy(archive_config), archive_stop, archive_completed).
 Done.
 Let voice_stop be channel.
 Let voice_completed be channel.
@@ -121,7 +121,7 @@ Let voice_waits be [voice_completed].
 Let voice_joined be 1.
 Let voice_status be 0.
 Let opus_path be ptr_to_str(get_env("ECHO_DISCORD_VOICE_OPUS")).
-If the length of opus_path is greater than 0.
+If string_length(opus_path) is greater than 0.
 Let voice_config be an empty list.
 Change added to append_list(voice_config, get_argument(1)).
 Change added to append_list(voice_config, token).
@@ -138,7 +138,7 @@ Change added to append_list(voice_paths, ptr_to_str(get_env("ECHO_DISCORD_VOICE_
 Change added to append_list(voice_paths, ptr_to_str(get_env("ECHO_DISCORD_VOICE_DAVE"))).
 Change added to append_list(voice_paths, ptr_to_str(get_env("ECHO_DISCORD_VOICE_CALLBACKS"))).
 Change voice_joined to 0.
-Spawn discord_voice_supervisor(voice_config, voice_paths, 1000, opus_path, voice_stop, voice_completed).
+Spawn discord_voice_supervisor(echo_list_copy(voice_config), echo_list_copy(voice_paths), 1000, opus_path, voice_stop, voice_completed).
 Done.
 Let idle be channel.
 Let waits be an empty list.

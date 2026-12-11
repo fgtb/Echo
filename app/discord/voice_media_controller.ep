@@ -28,7 +28,7 @@ Done.
 
 To discord_voice_media_controller_close with state (List) and reason (Text) returning Text.
 If state is not 0 and the length of state is 9.
-For each entry in the item 2 of state.
+For each entry in echo_list(the item 2 of state).
 Let closed be discord_voice_transitions_close(the item 1 of entry).
 Change closed to discord_voice_epoch_close(the item 2 of entry).
 Done.
@@ -38,8 +38,8 @@ Done.
 Give back reason.
 Done.
 
-To discord_voice_media_controller_entry with state (List) and user (Text) returning List.
-For each entry in the item 2 of state.
+To discord_voice_media_controller_entry with state (List) and user (Text) returning Any.
+For each entry in echo_list(the item 2 of state).
 If archive_list_text(entry, 0) is user, give back entry.
 Done.
 Give back 0.
@@ -50,14 +50,14 @@ If state is 0 or the length of state is not 9 or the item 6 of state is not 0.
 Give back "media-controller-closed".
 Done.
 Let selected be 0.
-For each row in the item 3 of state.
+For each row in echo_list(the item 3 of state).
 If the first item of row is transition, change selected to row.
 Done.
 If selected is 0 or the item 2 of selected is less than the item 8 of state.
 Give back discord_voice_media_controller_close(state, "unknown-or-stale-media-transition").
 Done.
 Let streams be an empty list.
-For each user in the item 1 of selected.
+For each user in echo_list(the item 1 of selected).
 Let entry be discord_voice_media_controller_entry(state, ptr_to_str(user)).
 If entry is 0.
 Give back discord_voice_media_controller_close(state, "missing-media-transition-stream").
@@ -74,17 +74,17 @@ Done.
 Let changed be set_list(state, 4, the item 1 of selected).
 Change changed to set_list(state, 8, the item 2 of selected).
 Let retained be an empty list.
-For each row in the item 3 of state.
+For each row in echo_list(the item 3 of state).
 If the item 2 of row is at least the item 8 of state.
 Let added be append_list(retained, row).
 Done.
 Done.
 Change changed to set_list(state, 3, retained).
 Let kept_entries be an empty list.
-For each entry in the item 2 of state.
+For each entry in echo_list(the item 2 of state).
 Let needed be 0.
 For each row in retained.
-For each user in the item 1 of row.
+For each user in echo_list(the item 1 of row).
 If ptr_to_str(user) is archive_list_text(entry, 0), change needed to 1.
 Done.
 Done.
@@ -114,7 +114,7 @@ If discord_dave_users_valid(roster) is 0 or the length of (the item 3 of state) 
 Give back discord_voice_media_controller_close(state, "invalid-media-roster").
 Done.
 Let transition be the item 2 of result.
-For each row in the item 3 of state.
+For each row in echo_list(the item 3 of state).
 If the first item of row is transition.
 Give back discord_voice_media_controller_close(state, "media-transition-id-conflict").
 Done.
@@ -163,7 +163,7 @@ Give back discord_voice_media_controller_close(state, "bot-not-in-media-roster")
 Done.
 Let serial be the item 7 of state + 1.
 Let record be an empty list.
-Change record to [transition, roster, serial].
+Change record to [echo_any(transition), echo_any(roster), echo_any(serial)].
 Let added be append_list(the item 3 of state, record).
 Let changed be set_list(state, 7, serial).
 Let prepared be discord_voice_io_prepare_transition(io_state, result, queues, the item 5 of state).
@@ -183,7 +183,7 @@ Give back 0.
 Done.
 If the item 4 of (the first item of state) is not 0, give back 0.
 Let active be 0.
-For each member in the item 4 of state.
+For each member in echo_list(the item 4 of state).
 If ptr_to_str(member) is user, change active to 1.
 Done.
 If active is 0, give back 0.
@@ -215,7 +215,7 @@ Give back discord_voice_media_controller_close(state, "stale-prepare-transition"
 Done.
 Let latest be 0.
 Let existing be 0.
-For each row in the item 3 of state.
+For each row in echo_list(the item 3 of state).
 If latest is 0 or the item 2 of row is greater than the item 2 of latest.
 Change latest to row.
 Done.
@@ -226,7 +226,7 @@ If transition is 0.
 Give back discord_voice_media_controller_execute(state, 0, sequence, recognized).
 Done.
 Let body be discord_voice_transition_body(23, transition).
-If discord_voice_socket_send(the item 1 of transport, str_to_ptr(body), the length of body, 0) is 0.
+If discord_voice_socket_send(the item 1 of transport, str_to_ptr(body), string_length(body), 0) is 0.
 Give back discord_voice_media_controller_close(state, "transition-ready-write-uncertain").
 Done.
 If sequence is at least 0.
@@ -268,7 +268,7 @@ If discord_voice_handshake_current(handshake, the item 5 of state) is 0 or the f
 Give back discord_voice_media_controller_close(state, "stale-prepare-epoch").
 Done.
 If epoch is 1.
-For each entry in the item 2 of state.
+For each entry in echo_list(the item 2 of state).
 Let closed be discord_voice_transitions_close(the item 1 of entry).
 Change closed to discord_voice_epoch_close(the item 2 of entry).
 Done.

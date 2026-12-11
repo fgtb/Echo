@@ -58,10 +58,10 @@ To group_route_submit_environment with database (Number), device (Text), group_i
 Let values be [run, group_id].
 Let old be history_collect_one(checkpoint_prepare(database, "SELECT s.session,s.revision FROM echo_group_run_origins g JOIN echo_group_sessions s ON s.session=g.session WHERE g.run=?1 AND s.group_id=?2;", values)).
 Let route be old.
-If archive_list_text(old, 0) is "end":
+If archive_list_text(route, 0) is "end":
     Change route to group_route(database, device, group_id, platform, server, room).
     If not (archive_list_text(route, 0) is "routed"), give back route.
-Otherwise if not (archive_list_text(old, 0) is "found").
+Otherwise if not (archive_list_text(route, 0) is "found").
 Give back history_status("route-read-failed").
 Done.
 Let session be archive_list_text(route, 1).

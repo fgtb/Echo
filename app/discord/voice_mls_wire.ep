@@ -26,7 +26,7 @@ Done.
 # Caller acknowledges a sequence only after handling the returned disposition;
 # malformed input carries no acknowledged sequence. Reconnect/duplicate policy
 # belongs to the connection state, not to the cryptographic session wrapper.
-To discord_voice_mls_receive with session (List), pointer (Number), count (Number), and users (List) returning List.
+To discord_voice_mls_receive with session (List), pointer (Number), count (Number), and users (Any) returning List.
 If pointer is 0 or count is less than 4 or count is greater than 16777216 or discord_dave_failures(session) is not 0.
 Give back history_status("invalid-mls-frame").
 Done.
@@ -78,6 +78,6 @@ Change result to discord_dave_welcome(session, pointer + offset, count - offset,
 Change status to archive_list_text(result, 0).
 Done.
 Let output be an empty list.
-Change output to [status, sequence, transition, result].
+Change output to [echo_any(status), echo_any(sequence), echo_any(transition), echo_any(result)].
 Give back output.
 Done.

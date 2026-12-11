@@ -22,7 +22,7 @@ If get_argument(2) is "interrupt".
 If archive_append(database, "session", "objective", "user", "Remember café.", "fixture") is not 0 or agent_run_create(database, "run", "session", "objective") is not 0 or web_worker_claim(database, "run", "first-worker") is not 0.
 Give back 1.
 Done.
-Spawn compaction_fixture(listener, -6, completed).
+Spawn compaction_fixture(echo_list_copy(listener), -6, completed).
 Let result be web_worker_run(get_argument(1), "run", "first-worker", "fixture", the item 2 of listener, 20, 4096).
 Say "FAIL: worker process was not interrupted.".
 Give back 1.
@@ -51,7 +51,7 @@ Let endpoint be ptr_to_str(the item 2 of binding).
 Let saved be compaction_saved_candidate(database, "session", endpoint, ptr_to_str(the item 1 of binding)).
 If not (ptr_to_str(the first item of saved) is "structure-valid"), give back 1.
 Let candidate_copy be ptr_to_str(the item 1 of saved) joined with "".
-Spawn compaction_recovery_fixture(listener, candidate_copy, endpoint, 1, completed).
+Spawn compaction_recovery_fixture(echo_list_copy(listener), candidate_copy, endpoint, 1, completed).
 If web_recover_ready_workers(database, get_argument(1), "different-host-default", 1, 20, 4096) is not 0.
 Give back 1.
 Done.

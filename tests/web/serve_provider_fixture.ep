@@ -8,7 +8,7 @@ If listener is 0, give back 1.
 Let saved be write_file(get_argument(1), int_to_string(the item 2 of listener)).
 Let completed be channel.
 Let objective be get_argument(2).
-Spawn runner_fixture(listener, objective, completed).
+Spawn runner_fixture(echo_list_copy(listener), objective, completed).
 Let result be receive from completed.
 Let closed be local_socket_close(listener).
 If result is not 0 or closed is not 0.

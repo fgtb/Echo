@@ -7,7 +7,7 @@ Use "voice_worker_audio".
 # completion channel, loaded resources, player, next refresh, phase (0 active,
 # 1 draining, 2 closed), outcome, loader received. At most one job is active.
 To discord_voice_audio_job_start with journal (Number), database (Number), config (List), opus_path (Text), and now (Number) returning List.
-If config is 0 or the length of config is not 11 or the length of opus_path is 0 or now is less than 0.
+If config is 0 or the length of config is not 11 or string_length(opus_path) is 0 or now is less than 0.
 Give back history_status("invalid-voice-audio-worker").
 Done.
 Let claim be discord_voice_audio_job_claim(journal, archive_list_text(config, 4)).
@@ -37,7 +37,7 @@ Change retained_voice_added to append_list(load_config, archive_list_text(claim,
 Change retained_voice_added to append_list(load_config, archive_list_text(claim, 5)).
 Change retained_voice_added to append_list(load_config, the item 7 of claim).
 Change retained_voice_added to append_list(load_config, opus_path).
-Spawn discord_voice_audio_load(load_config, loading).
+Spawn discord_voice_audio_load(echo_list_copy(load_config), loading).
 Let state be an empty list.
 Change added to append_list(state, claim).
 Change added to append_list(state, mailbox).

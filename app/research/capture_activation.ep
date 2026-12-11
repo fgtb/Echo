@@ -1,3 +1,4 @@
+Use "../retained_text".
 Use "llama_native".
 Use "../archive/file_stage".
 Use "fs".
@@ -81,18 +82,18 @@ Let model be the first item of loaded.
 Let vocab be ep_dlcall1(ep_dlsym(library, "llama_model_get_vocab"), model).
 Let prompt be ptr_to_str(read_file(get_argument(3))).
 Let tokenize be ep_dlsym(library, "llama_tokenize").
-Let required be socket_signed_result(ep_dlcall7(tokenize, vocab, str_to_ptr(prompt), the length of prompt, 0, 0, 1, 1)).
+Let required be socket_signed_result(ep_dlcall7(tokenize, vocab, str_to_ptr(prompt), string_length(prompt), 0, 0, 1, 1)).
 If required is at least 0, give back 1.
 Let count be 0 - required.
 Let tokens be research_native_words((count * 4 + 7) / 8).
-If socket_signed_result(ep_dlcall7(tokenize, vocab, str_to_ptr(prompt), the length of prompt, get_list_data_ptr(tokens), count, 1, 1)) is not count.
+If socket_signed_result(ep_dlcall7(tokenize, vocab, str_to_ptr(prompt), string_length(prompt), get_list_data_ptr(tokens), count, 1, 1)) is not count.
 Give back 1.
 Done.
 Let context_type be research_llama_context_type(ffi).
 Let offsets be research_ffi_offsets(ffi, context_type).
 Let params be research_ffi_invoke(ffi, ep_dlsym(library, "llama_context_default_params"), research_ffi_pointer(context_type), an empty list, an empty list).
 If params is 0 or offsets is 0, give back 1.
-Let state be [library, system, get_argument(4), get_argument(5), 0, 0, 0, 0].
+Let state be [echo_any(library), echo_any(system), echo_any(get_argument(4)), echo_any(get_argument(5)), echo_any(0), echo_any(0), echo_any(0), echo_any(0)].
 Let callback be research_capture_callback.
 Change base to get_list_data_ptr(params).
 Change ignored to research_native_write(system, base + the first item of offsets, 0, 4).

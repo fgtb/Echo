@@ -31,7 +31,7 @@ Repeat while index is less than the length of items.
 Let entry be the item index of items.
 Let function be provider_member(schemas, entry, "function").
 Let name be provider_value(schemas, provider_member(schemas, function, "name")).
-If the length of capability_role(tool_capability(name)) is 0.
+If string_length(capability_role(tool_capability(name))) is 0.
 Say name.
 Give back 12.
 Done.
@@ -51,7 +51,7 @@ If listener is 0, give back 1.
 Let arguments be "{\"path\":" joined with (provider_quote(get_argument(2)) joined with ",\"offset\":0,\"characters\":100}").
 Let delta be "{\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"read-host\",\"function\":{\"name\":\"host_read_text\",\"arguments\":" joined with (provider_quote(arguments) joined with "}}]},\"finish_reason\":\"tool_calls\"}]}").
 Let completed be channel.
-Spawn generation_fixture(listener, delta, completed).
+Spawn generation_fixture(echo_list_copy(listener), delta, completed).
 Let messages be agent_run_messages(database, run).
 Let body be session_request_body_owned(database, run, "fixture", messages).
 If admin and (body contains "host_read_text") is 0, give back 17.
@@ -83,7 +83,7 @@ If get_argument(3) is "admin":
     Give back 8.
     Done.
 Otherwise:
-    If the length of archive_list_text(result, 3) is greater than 0, give back 9.
+    If string_length(archive_list_text(result, 3)) is greater than 0, give back 9.
     If get_argument(3) is "policy-missing":
         If not (archive_list_text(result, 2) is "host-policy-not-configured").
         Say archive_list_text(result, 2).

@@ -59,7 +59,7 @@ Done.
 # Host controllers supply fixed routes and validated payloads. Mutating callers
 # must keep their own idempotent intent; uncertain POST is never blindly replayed.
 To discord_access_body with library (Text), token (Text), journal (Number), directory_path (Text), method (Text), route (Text), bucket (Text), major (Text), and request_body (Text) returning List.
-Give back discord_access_bytes(library, token, journal, directory_path, method, route, bucket, major, str_to_ptr(request_body), the length of request_body, "application/json").
+Give back discord_access_bytes(library, token, journal, directory_path, method, route, bucket, major, str_to_ptr(request_body), string_length(request_body), "application/json").
 Done.
 
 # Same authenticated observation/rate receipts for host-owned binary requests.
@@ -96,7 +96,7 @@ Give back rooted_literal_4.
 Done.
 Let identity be ptr_to_str(ep_uuid_v4()).
 Let receipt_name be discord_receipt_name(system, directory, identity).
-If the length of receipt_name is 0.
+If string_length(receipt_name) is 0.
 Let closed be net_close(directory).
 Change closed to ep_dlclose(system).
 Give back history_status("private-output-unavailable").
@@ -104,7 +104,7 @@ Done.
 Let filename be receipt_name joined with ".json".
 Let headerfile be receipt_name joined with ".headers".
 Let output be -1.
-If the length of receipt_name is greater than 0.
+If string_length(receipt_name) is greater than 0.
 Change output to workspace_file_open(system, directory, filename, 1).
 Done.
 Let headers be workspace_file_open(system, directory, headerfile, 1).
@@ -230,7 +230,7 @@ Let rooted_literal_12 be an empty list.
 Let retained_value_added be append_list(rooted_literal_12, "invalid-identity").
 Give back rooted_literal_12.
 Done.
-If the length of guild_id is 0 and discord_contains(admins, user) is 0 and discord_outreach_dm_allowed(journal, room, user) is 0.
+If string_length(guild_id) is 0 and discord_contains(admins, user) is 0 and discord_outreach_dm_allowed(journal, room, user) is 0.
 Let rooted_literal_13 be an empty list.
 Let retained_value_added be append_list(rooted_literal_13, "guest-dm").
 Give back rooted_literal_13.
@@ -247,7 +247,7 @@ Let retained_value_added be append_list(rooted_literal_14, "channel-identity-mis
 Give back rooted_literal_14.
 Done.
 Let kind be provider_value(room_tokens, provider_member(room_tokens, 0, "type")).
-If the length of guild_id is 0.
+If string_length(guild_id) is 0.
 If not (kind is "1").
 Let rooted_literal_15 be an empty list.
 Let retained_value_added be append_list(rooted_literal_15, "not-one-to-one-dm").
@@ -435,7 +435,7 @@ Done.
 
 To discord_access_snapshot_get with library (Text), token (Text), journal (Number), directory_path (Text), route (Text), bucket (Text), major (Text), and snapshot (List) returning List.
 Let epoch be discord_access_resource_epoch(journal, bucket, major).
-If the length of epoch is 0.
+If string_length(epoch) is 0.
 Give back history_status("audience-observation-unavailable").
 Done.
 For each entry in snapshot.
@@ -457,7 +457,7 @@ Done.
 Let observed be discord_access_get_receipted_connection(library, token, journal, directory_path, route, bucket, major, 1, connection).
 If archive_list_text(observed, 0) is "observed" and discord_access_resource_epoch(journal, bucket, major) is epoch.
 Let observed_ms be ep_time_now_ms().
-Let added be append_list(snapshot, [route, bucket, major, epoch, observed, observed_ms]).
+Let added be append_list(snapshot, [echo_any(route), echo_any(bucket), echo_any(major), echo_any(epoch), echo_any(observed), echo_any(observed_ms)]).
 Let saved be discord_access_metadata_save(journal, route, bucket, major, epoch, observed, observed_ms).
 Done.
 Give back observed.
@@ -529,7 +529,7 @@ If not (archive_list_text(row, 0) is "found") or not (discord_access_resource_ep
 Give back missing.
 Done.
 Let observed be ["observed", archive_list_text(row, 1), archive_list_text(row, 2), archive_list_text(row, 3)].
-Give back [route, bucket, major, epoch, observed, http_decimal(archive_list_text(row, 4))].
+Give back [echo_any(route), echo_any(bucket), echo_any(major), echo_any(epoch), echo_any(observed), echo_any(http_decimal(archive_list_text(row, 4)))].
 Done.
 
 To discord_access_metadata_save with journal (Number), route (Text), bucket (Text), major (Text), epoch (Text), observed (List), and observed_ms (Number) returning Number.

@@ -59,7 +59,7 @@ If provider_json_tokens(fixture_reply) is 0.
 Say "FAIL: retained execution fixture response".
 Give back 1.
 Done.
-Spawn generation_fixture(listener, fixture_reply, completed).
+Spawn generation_fixture(echo_list_copy(listener), fixture_reply, completed).
 Let messages be agent_run_messages(database, run).
 Change body to "{\"model\":\"fixture\",\"stream\":true,\"messages\":" joined with (messages joined with (",\"tools\":" joined with (session_tool_schemas() joined with "}"))).
 Let generated be agent_generate_local(database, run, "generation:" joined with int_to_string(index), body, the item 2 of listener, "/v1/chat/completions", -1, 65536, "0").

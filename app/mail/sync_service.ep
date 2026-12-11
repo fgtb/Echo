@@ -1,6 +1,8 @@
 Use "environment".
 Use "sync_worker".
 
+external define ep_uuid_v4
+
 # Independent host monitor owns cancellation. No model run or public session
 # grants background access: the installed account's current private owner does.
 To gmail_sync_monitor with archive_path (Text), mailbox_path (Text), account (Text), owner (Text), stop_path (Text), stop (Number), writer (Number), and completed (Number) returning Number.

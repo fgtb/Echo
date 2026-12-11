@@ -25,7 +25,7 @@ Otherwise if creating is 0.
 Let prior be provider_member(old, 0, key).
 If prior is at least 0, change value to agent_json_source(previous, old, prior).
 Done.
-If the length of value is greater than 0.
+If string_length(value) is greater than 0.
 If count is greater than 0, change candidate to candidate joined with ",".
 Change candidate to candidate joined with (provider_quote(key) joined with (":" joined with value)).
 Increase count by 1.
@@ -59,5 +59,5 @@ Done.
 If discord_automod_ids(merged, provider_member(merged, 0, "exempt_roles"), 20) is 0 or discord_automod_ids(merged, provider_member(merged, 0, "exempt_channels"), 50) is 0.
 Give back history_status("invalid-automod-exemptions").
 Done.
-Give back ["valid", candidate].
+Give back [echo_any("valid"), echo_any(candidate)].
 Done.

@@ -11,7 +11,7 @@ Let listener be local_socket_listen(0).
 Let arguments be "{\"query\":\"different fixture capability\",\"after\":0}".
 Let delta be "{\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"dormant\",\"function\":{\"name\":\"tool_candidates\",\"arguments\":" joined with (provider_quote(arguments) joined with "}}]},\"finish_reason\":\"tool_calls\"}]}").
 Let completed be channel.
-Spawn generation_fixture(listener, delta, completed).
+Spawn generation_fixture(echo_list_copy(listener), delta, completed).
 Let generated be agent_generate_local(database, "admin-run", "dormant-request", "{\"model\":\"fixture\",\"stream\":true,\"messages\":[]}", the item 2 of listener, "/v1/chat/completions", -1, 65536, "0").
 Let served be receive from completed.
 Let closed be local_socket_close(listener).
@@ -35,7 +35,7 @@ If tool_candidate_manifest_valid(malformed) is not 0, give back 16.
 Done.
 Let malformed be ptr_to_str(string_replace(manifest, "fixture_tool", "history_read")).
 If tool_candidate_manifest_valid(malformed) is not 0, give back 17.
-Change malformed to ptr_to_str(substring(manifest, 0, the length of manifest - 1)) joined with ",\"approved\":true}".
+Change malformed to ptr_to_str(substring(manifest, 0, string_length(manifest) - 1)) joined with ",\"approved\":true}".
 If tool_candidate_manifest_valid(malformed) is not 0, give back 18.
 Let database be archive_open(get_argument(1)).
 If database is 0 or web_run_schema(database) is not 0 or not (ptr_to_str(tool_registry_schema(database)) is "applied").
@@ -62,7 +62,7 @@ Let listener be local_socket_listen(0).
 Let arguments be "{\"query\":\"history_read\",\"after\":0,\"catalog_digest\":\"\"}".
 Let delta be "{\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"discover\",\"function\":{\"name\":\"tool_search\",\"arguments\":" joined with (provider_quote(arguments) joined with "}}]},\"finish_reason\":\"tool_calls\"}]}").
 Let completed be channel.
-Spawn generation_fixture(listener, delta, completed).
+Spawn generation_fixture(echo_list_copy(listener), delta, completed).
 Let generated be agent_generate_local(database, "admin-run", "discovery-request", "{\"model\":\"fixture\",\"stream\":true,\"messages\":[]}", the item 2 of listener, "/v1/chat/completions", -1, 65536, "0").
 Let served be receive from completed.
 If generated is not 0 or served is not 0 or agent_tool_step(database, "admin-run") is not 0.
@@ -93,7 +93,7 @@ Let library be ep_dlopen("/usr/lib/libSystem.B.dylib").
 Let set_environment be ep_dlsym(library, "setenv").
 Let old_root be ptr_to_str(get_env("ECHO_WORKSPACE_ROOT")).
 Let new_root be "/private/tmp/echo-catalog-change-only".
-If the length of old_root is greater than 0, change new_root to "".
+If string_length(old_root) is greater than 0, change new_root to "".
 If ep_dlcall3(set_environment, str_to_ptr("ECHO_WORKSPACE_ROOT"), str_to_ptr(new_root), 1) is not 0.
 Give back 25.
 Done.
@@ -112,7 +112,7 @@ Say dispatched.
 Give back 9.
 Done.
 Let admission be tool_registration_admit(database, "admin-run", ep_sha256(manifest), "[\"device:admin\"]").
-If not (archive_list_text(admission, 0) is "authorized") or not (archive_list_text(admission, 1) is manifest) or not (archive_list_text(admission, 2) is "device:admin") or the length of archive_list_text(admission, 3) is greater than 0.
+If not (archive_list_text(admission, 0) is "authorized") or not (archive_list_text(admission, 1) is manifest) or not (archive_list_text(admission, 2) is "device:admin") or string_length(archive_list_text(admission, 3)) is greater than 0.
 Say archive_list_text(admission, 0).
 Give back 35.
 Done.

@@ -5,7 +5,7 @@ Use "../fixtures/generation_fixture".
 
 # Exercise the real streaming parser, durable queued request and dispatcher.
 To protected_fixture_call with database (Number), run (Text), request (Text), call_id (Text), name (Text), and arguments (Text) returning Number.
-If the length of task_checklist_read(database, run) is 0.
+If string_length(task_checklist_read(database, run)) is 0.
 Let checklist be task_checklist_save(database, run, "fixture-task", "{\"items\":[{\"id\":\"review\",\"requirement\":\"Inspect and review the prepared proposal\",\"status\":\"pending\",\"evidence\":\"\"}]}").
 If (checklist contains "saved") is 0, give back 25.
 Done.
@@ -15,7 +15,7 @@ Let delta be "{\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0
 Change delta to delta joined with (",\"function\":{\"name\":" joined with provider_quote(name)).
 Change delta to delta joined with (",\"arguments\":" joined with (provider_quote(arguments) joined with "}}]},\"finish_reason\":\"tool_calls\"}]}")).
 Let completed be channel.
-Spawn generation_fixture(listener, delta, completed).
+Spawn generation_fixture(echo_list_copy(listener), delta, completed).
 Let body be session_request_body_owned(database, run, "fixture", agent_run_messages(database, run)).
 If provider_json_tokens(body) is 0, give back 2.
 Let generated be agent_generate_local(database, run, request, body, the item 2 of listener, "/v1/chat/completions", -1, 65536, "0").

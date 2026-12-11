@@ -9,20 +9,20 @@ Use "../context/qol_config".
 To sft_db_path returning Text.
 Let explicit be ptr_to_str(get_env("ECHO_SFT_KNOWLEDGE_DB")).
 If explicit is "none", give back "".
-If the length of explicit is greater than 0, give back explicit.
+If string_length(explicit) is greater than 0, give back explicit.
 Give back "/Users/Shared/EchoData/sft-knowledge.sqlite".
 Done.
 
 To sft_knowledge_available returning Number.
 Let path be sft_db_path().
-If the length of path is 0, give back 0.
+If string_length(path) is 0, give back 0.
 If file_exists(path), give back 1.
 Give back 0.
 Done.
 
 To sft_open_readonly returning Number.
 Let path be sft_db_path().
-If the length of path is 0 or not file_exists(path), give back 0.
+If string_length(path) is 0 or not file_exists(path), give back 0.
 Let sdb be sql_open(path).
 If sdb is 0, give back 0.
 If sql_execute(sdb, "PRAGMA query_only=ON; PRAGMA busy_timeout=5000;") is not 0.
@@ -33,7 +33,7 @@ Give back sdb.
 Done.
 
 To sft_utf8_prefix with text (Text) and limit (Number) returning Text.
-If limit is at most 0 or the length of text is at most limit, give back text.
+If limit is at most 0 or string_length(text) is at most limit, give back text.
 Let count be limit.
 Repeat while count is greater than 0 and provider_valid_utf8(substring(text, 0, count)) is 0.
 Decrease count by 1.
@@ -71,7 +71,7 @@ Done.
 # punctuation (=, /, -, :, *, quotes, operators) never causes an FTS5 error.
 To sft_fts_tokenize with raw (Text) returning List.
 Let out be an empty list.
-Let n be the length of raw.
+Let n be string_length(raw).
 Let ptr be str_to_ptr(raw).
 Let i be 0.
 Let tok_start be -1.
@@ -129,7 +129,7 @@ Done.
 # Extract explicit SFT-... claim IDs from free text (if any).
 To sft_extract_claim_ids with raw (Text) returning List.
 Let out be an empty list.
-Let n be the length of raw.
+Let n be string_length(raw).
 Let ptr be str_to_ptr(raw).
 Let i be 0.
 Repeat while i is less than n and the length of out is less than 4.
@@ -195,7 +195,7 @@ Change index to provider_after(tokens, index + 2).
 If provider_kind(tokens, index) is ",", increase index by 1.
 Done.
 Let query be sft_json_str(tokens, "query").
-If the length of query is 0 or the length of query is greater than 600.
+If string_length(query) is 0 or string_length(query) is greater than 600.
 Give back "{\"status\":\"invalid-arguments\",\"detail\":\"query must be a non-empty string up to 600 characters.\"}".
 Done.
 Let branch be sft_json_str(tokens, "branch").
@@ -241,7 +241,7 @@ Let vec_json be "[]".
 Let mode be "fts5-only".
 Let qvec be sft_query_vector(database, query, 1).
 Let has_udf be history_collect_one(archive_prepare(sdb, "SELECT 1 FROM pragma_function_list WHERE name='ep_json_dot' LIMIT 1;")).
-If the length of qvec is greater than 2 and archive_list_text(has_udf, 0) is "found".
+If string_length(qvec) is greater than 2 and archive_list_text(has_udf, 0) is "found".
 Let vrow be history_collect_one(checkpoint_prepare(sdb, "SELECT COALESCE(json_group_array(json_object('kind',kind,'item_id',item_id,'rank',rn,'sim',ROUND(score,4))),'[]') FROM (SELECT kind,item_id,score,ROW_NUMBER() OVER (ORDER BY score DESC,item_id) AS rn FROM (SELECT kind,item_id,ep_json_dot(vector,?1) AS score FROM sft_vectors WHERE (?2='' OR UPPER(branch)=UPPER(?2) OR (kind='monograph' AND LOWER(?2)='monograph')) AND (CAST(?3 AS INTEGER)=0 OR kind='monograph' OR lean_status='complete') ORDER BY score DESC LIMIT 24));", [qvec, branch, lean_s])).
 If archive_list_text(vrow, 0) is "found".
 Change vec_json to archive_list_text(vrow, 1).
@@ -300,7 +300,7 @@ Change index to provider_after(tokens, index + 2).
 If provider_kind(tokens, index) is ",", increase index by 1.
 Done.
 Let cid be sft_json_str(tokens, "claim_id").
-If the length of cid is 0.
+If string_length(cid) is 0.
 Give back "{\"status\":\"invalid-arguments\",\"detail\":\"claim_id is required.\"}".
 Done.
 Let row be history_collect_one(checkpoint_prepare(sdb, "SELECT claim_id,json_object('status','found','claim_id',claim_id,'title',title,'branch',branch,'lean_status',lean_status,'closure_status',closure_status,'external_status',external_status,'model_admitted',CASE WHEN model_admitted=1 THEN json('true') ELSE json('false') END,'statement',statement,'verified_scope',verified_scope,'intended_certificate',intended_certificate,'artifact_runtime_parity',artifact_runtime_parity,'receipt_hash',receipt_hash,'receipt_path',receipt_path,'registration_sha256',registration_sha256,'registration_date',registration_date,'registered_by',registered_by,'provenance_classes',json(provenance_classes_json),'excluded_inputs',json(excluded_inputs_json),'required_controls',json(required_controls_json),'completion_evidence',completion_evidence) FROM sft_claims WHERE claim_id=?1 OR UPPER(claim_id)=UPPER(?1) LIMIT 1;", [cid])).
@@ -321,7 +321,7 @@ If archive_list_text(rev_row, 0) is "found", change rev_json to archive_list_tex
 Let mods_row be history_collect_one(checkpoint_prepare(sdb, "SELECT COALESCE(json_group_array(json_object('module_path',cm.module_path,'sha256',COALESCE(m.sha256,''),'line_count',COALESCE(m.line_count,0),'declarations',json(COALESCE(m.declarations_json,'[]')))),'[]') FROM sft_claim_modules cm LEFT JOIN sft_lean_modules m ON m.module_path=cm.module_path WHERE cm.claim_id=?1;", [exact_id])).
 Let mods_json be "[]".
 If archive_list_text(mods_row, 0) is "found", change mods_json to archive_list_text(mods_row, 1).
-Let out be substring(base_json, 0, the length of base_json - 1).
+Let out be substring(base_json, 0, string_length(base_json) - 1).
 Change out to out joined with (",\"dependencies\":" joined with deps_json).
 Change out to out joined with (",\"dependents_total\":" joined with rev_cnt).
 Change out to out joined with (",\"dependents\":" joined with rev_json).
@@ -340,11 +340,11 @@ Change index to provider_after(tokens, index + 2).
 If provider_kind(tokens, index) is ",", increase index by 1.
 Done.
 Let cid be sft_json_str(tokens, "claim_id").
-If the length of cid is 0.
+If string_length(cid) is 0.
 Give back "{\"status\":\"invalid-arguments\",\"detail\":\"claim_id is required.\"}".
 Done.
 Let dir be sft_json_str(tokens, "direction").
-If the length of dir is 0, change dir to "ancestors".
+If string_length(dir) is 0, change dir to "ancestors".
 If not (dir is "ancestors" or else dir is "descendants").
 Give back "{\"status\":\"invalid-arguments\",\"detail\":\"direction must be ancestors or descendants.\"}".
 Done.
@@ -395,7 +395,7 @@ Change index to provider_after(tokens, index + 2).
 If provider_kind(tokens, index) is ",", increase index by 1.
 Done.
 Let target be sft_json_str(tokens, "target").
-If the length of target is 0.
+If string_length(target) is 0.
 Give back "{\"status\":\"invalid-arguments\",\"detail\":\"target (claim_id, Lean module_path, or monograph section_id) is required.\"}".
 Done.
 Let offset be sft_json_int(tokens, "offset", 0).
@@ -551,7 +551,7 @@ To sft_auto_hint with database (Number) and run (Text) returning Text.
 If sft_knowledge_available() is 0, give back "".
 If sft_auto_hint_disabled() is 1, give back "".
 Let q_text be the trimmed of memory_semantic_query_text(database, run).
-If the length of q_text is less than 4, give back "".
+If string_length(q_text) is less than 4, give back "".
 Let sdb be sft_open_readonly().
 If sdb is 0, give back "".
 Let lines be create_builder().
@@ -588,7 +588,7 @@ Done.
 # 2. Cached :8081 vector cosine similarity (calibrated gate: top1 >= 0.68, admit >= 0.64)
 Let qvec be sft_query_vector(database, q_text, 0).
 Let has_udf be history_collect_one(archive_prepare(sdb, "SELECT 1 FROM pragma_function_list WHERE name='ep_json_dot' LIMIT 1;")).
-If the length of qvec is greater than 2 and archive_list_text(has_udf, 0) is "found".
+If string_length(qvec) is greater than 2 and archive_list_text(has_udf, 0) is "found".
 Let stmt be checkpoint_prepare(sdb, "SELECT item_id,branch,lean_status,title,ROUND(score,3) AS sim,CASE WHEN score>=0.68 THEN 1 ELSE 0 END AS over_gate,CASE WHEN score>=0.64 THEN 1 ELSE 0 END AS over_admit FROM (SELECT item_id,branch,lean_status,title,ep_json_dot(vector,?1) AS score FROM sft_vectors WHERE kind='claim' ORDER BY score DESC LIMIT 4);", [qvec]).
 If stmt is not 0.
 Let first_row be 1.

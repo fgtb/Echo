@@ -53,7 +53,7 @@ If config is 0 or the length of config is not 11, give back 0.
 Let stop be channel.
 Let completed be channel.
 Let state be [stop, completed, -1].
-Spawn discord_voice_recording_controller_worker(config, stop, completed).
+Spawn discord_voice_recording_controller_worker(echo_list_copy(config), stop, completed).
 Give back state.
 Done.
 

@@ -9,7 +9,7 @@ Let data be "{\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,
 Change data to data joined with (",\"function\":{\"name\":" joined with provider_quote(name)).
 Change data to data joined with (",\"arguments\":" joined with (provider_quote(arguments) joined with "}}]},\"finish_reason\":\"tool_calls\"}]}")).
 Let completed be channel.
-Spawn generation_fixture(listener, data, completed).
+Spawn generation_fixture(echo_list_copy(listener), data, completed).
 Let generated be agent_generate_local(database, run, request, "{\"model\":\"fixture\",\"stream\":true,\"messages\":[]}", the item 2 of listener, "/v1/chat/completions", -1, 65536, "0").
 Let served be receive from completed.
 Let closed be local_socket_close(listener).
@@ -48,7 +48,7 @@ Let run be "voice-request".
 If not (group_run_submit(database, "owner", run, session, "browser", "local", "g", "Create a spoken reply and check it using local recognition.") is "accepted").
 Give back 22.
 Done.
-If the length of voice_request_text("{\"text\":\"hello\",\"executable\":\"/bin/sh\"}") is greater than 0 or the length of voice_request_text("{\"text\":\"first\",\"text\":\"second\"}") is greater than 0.
+If string_length(voice_request_text("{\"text\":\"hello\",\"executable\":\"/bin/sh\"}")) is greater than 0 or string_length(voice_request_text("{\"text\":\"first\",\"text\":\"second\"}")) is greater than 0.
 Give back 4.
 Done.
 Let spoken be "The silver lighthouse has nine windows. Preserve this spoken reply with its source text.".

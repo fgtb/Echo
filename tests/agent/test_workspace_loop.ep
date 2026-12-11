@@ -22,7 +22,7 @@ Let root be workspace_session_open(database, library, "owner", session, get_argu
 If root is less than 0, give back 1.
 Let original_text be "Workspace source: café survives restart.".
 Let descriptor be workspace_file_open(library, root, "source.txt", 1).
-If descriptor is less than 0 or file_stage_write(library, descriptor, str_to_ptr(original_text), the length of original_text) is not 0 or file_stage_finish(library, descriptor) is not 0.
+If descriptor is less than 0 or file_stage_write(library, descriptor, str_to_ptr(original_text), string_length(original_text)) is not 0 or file_stage_finish(library, descriptor) is not 0.
 Give back 1.
 Done.
 Let closed be net_close(root).
@@ -31,7 +31,7 @@ Let listener be local_socket_listen(0).
 If listener is 0, give back 1.
 Let delta be "{\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"read-original\",\"function\":{\"name\":\"workspace_read_text\",\"arguments\":\"{\\\"path\\\":\\\"source.txt\\\",\\\"offset\\\":0,\\\"characters\\\":100}\"}}]},\"finish_reason\":\"tool_calls\"}]}".
 Let completed be channel.
-Spawn generation_fixture(listener, delta, completed).
+Spawn generation_fixture(echo_list_copy(listener), delta, completed).
 Let messages be agent_run_messages(database, run).
 Let body be "{\"model\":\"fixture\",\"stream\":true,\"messages\":" joined with (messages joined with (",\"tools\":" joined with (session_tool_schemas() joined with "}"))).
 Let generated be agent_generate_local(database, run, "first-request", body, the item 2 of listener, "/v1/chat/completions", -1, 65536, "0").
@@ -60,7 +60,7 @@ Give back 1.
 Done.
 Change descriptor to workspace_file_open(library, root, "source.txt", 1).
 Let changed_text be "Changed after the tool observation.".
-If descriptor is less than 0 or file_stage_write(library, descriptor, str_to_ptr(changed_text), the length of changed_text) is not 0 or file_stage_finish(library, descriptor) is not 0.
+If descriptor is less than 0 or file_stage_write(library, descriptor, str_to_ptr(changed_text), string_length(changed_text)) is not 0 or file_stage_finish(library, descriptor) is not 0.
 Give back 1.
 Done.
 Change closed to net_close(root).
@@ -78,12 +78,12 @@ If observation_tokens is 0, give back 1.
 If not (provider_value(observation_tokens, provider_member(observation_tokens, 0, "text")) is original_text).
 Give back 1.
 Done.
-If not (provider_value(observation_tokens, provider_member(observation_tokens, 0, "path")) is "source.txt") or not (provider_value(observation_tokens, provider_member(observation_tokens, 0, "sha256")) is ep_sha256(original_text)) or not (provider_value(observation_tokens, provider_member(observation_tokens, 0, "bytes")) is int_to_string(the length of original_text)).
+If not (provider_value(observation_tokens, provider_member(observation_tokens, 0, "path")) is "source.txt") or not (provider_value(observation_tokens, provider_member(observation_tokens, 0, "sha256")) is ep_sha256(original_text)) or not (provider_value(observation_tokens, provider_member(observation_tokens, 0, "bytes")) is int_to_string(string_length(original_text))).
 Give back 1.
 Done.
 Change delta to "{\"choices\":[{\"index\":0,\"delta\":{\"content\":\"The workspace source says café survives restart.\"},\"finish_reason\":\"stop\"}]}".
 Change completed to channel.
-Spawn generation_fixture(listener, delta, completed).
+Spawn generation_fixture(echo_list_copy(listener), delta, completed).
 Change body to "{\"model\":\"fixture\",\"stream\":true,\"messages\":" joined with (messages joined with (",\"tools\":" joined with (session_tool_schemas() joined with "}"))).
 Change generated to agent_generate_local(database, run, "second-request", body, the item 2 of listener, "/v1/chat/completions", -1, 65536, "0").
 Change fixture_result to receive from completed.

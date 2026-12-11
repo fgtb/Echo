@@ -67,7 +67,7 @@ Give back 8.
 Done.
 Let listener be local_socket_listen(0).
 Let completed be channel.
-Spawn guidance_arrival_fixture(listener, "{\"choices\":[{\"index\":0,\"delta\":{\"content\":\"obsolete\"},\"finish_reason\":\"stop\"}]}", completed, get_argument(1)).
+Spawn guidance_arrival_fixture(echo_list_copy(listener), "{\"choices\":[{\"index\":0,\"delta\":{\"content\":\"obsolete\"},\"finish_reason\":\"stop\"}]}", completed, get_argument(1)).
 Let generated be agent_generate_local(database, "phone", "attempt-one", "{\"model\":\"fixture\",\"stream\":true,\"messages\":[{\"role\":\"user\",\"content\":\"Hello\"}]}", the item 2 of listener, "/v1/chat/completions", -1, 65536, "0").
 Let fixture be receive from completed.
 If generated is not 0 or fixture is not 0, give back 10.
@@ -89,7 +89,7 @@ Done.
 Let receipts be history_collect_one(archive_prepare(database, "SELECT count(*) FROM echo_events WHERE kind='user_guidance';")).
 If not (archive_list_text(receipts, 1) is "2"), give back 24.
 Change listener to local_socket_listen(0).
-Spawn generation_fixture(listener, "{\"choices\":[{\"index\":0,\"delta\":{\"content\":\"silly goose\"},\"finish_reason\":\"stop\"}]}", completed).
+Spawn generation_fixture(echo_list_copy(listener), "{\"choices\":[{\"index\":0,\"delta\":{\"content\":\"silly goose\"},\"finish_reason\":\"stop\"}]}", completed).
 Let body be "{\"model\":\"fixture\",\"stream\":true,\"messages\":" joined with (messages joined with "}").
 Change generated to agent_generate_local(database, "phone", "attempt-two", body, the item 2 of listener, "/v1/chat/completions", -1, 65536, "0").
 Change fixture to receive from completed.
@@ -103,7 +103,7 @@ Give back 17.
 Done.
 Change listener to local_socket_listen(0).
 Let delta be "{\"choices\":[{\"index\":0,\"delta\":{\"content\":\"I have an update before continuing. café 🌍\",\"reasoning_content\":\"INTERNAL_TRACE_ONLY\",\"tool_calls\":[{\"index\":0,\"id\":\"read-first\",\"function\":{\"name\":\"memory_sessions\",\"arguments\":\"{\\\"after\\\":0}\"}},{\"index\":1,\"id\":\"write-later\",\"function\":{\"name\":\"scratchpad\",\"arguments\":\"{\\\"operation\\\":\\\"write\\\",\\\"name\\\":\\\"must-not-write\\\",\\\"text\\\":\\\"obsolete\\\",\\\"previous_revision\\\":\\\"\\\"}\"}}]},\"finish_reason\":\"tool_calls\"}]}".
-Spawn generation_fixture(listener, delta, completed).
+Spawn generation_fixture(echo_list_copy(listener), delta, completed).
 Change generated to agent_generate_local(database, "mac", "tool-attempt", "{\"model\":\"fixture\",\"stream\":true,\"messages\":[{\"role\":\"user\",\"content\":\"Tools\"}]}", the item 2 of listener, "/v1/chat/completions", -1, 65536, "0").
 Change fixture to receive from completed.
 If generated is not 0 or fixture is not 0 or agent_tool_step(database, "mac") is not 0.

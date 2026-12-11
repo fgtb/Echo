@@ -23,7 +23,7 @@ Done.
 
 To memory_retrieval_session_allowed_snapshot with database (Number), run (Text), session (Text), and snapshot (List) returning Number.
 Let current be agent_run_read(database, run).
-If current is 0 or the length of group_memory_scope(database, run) is 0.
+If current is 0 or string_length(group_memory_scope(database, run)) is 0.
 Give back 0.
 Done.
 Let values be [archive_list_text(current, 0), session].
@@ -199,7 +199,7 @@ Done.
 # never a permission grant: every existing authority/epoch/REST check remains.
 # Continuation snapshots drop this two-field entry before the next model pass.
 # Failed reads are not retained; no credential enters an archive or prompt.
-To discord_memory_pass_credential with path (Text) and snapshot (List) returning Number.
+To discord_memory_pass_credential with path (Text) and snapshot (List) returning Any.
 Let key be "discord-pass-credential:" joined with path.
 For each entry in snapshot.
 If the length of entry is 2 and archive_list_text(entry, 0) is key.

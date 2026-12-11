@@ -25,7 +25,7 @@ Let listener be local_socket_listen(0).
 Let arguments be "{\"operation\":" joined with (provider_quote(operation) joined with ",\"intent\":\"voice-intent\"}").
 Let delta be "{\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"voice-call\",\"function\":{\"name\":\"discord_voice\",\"arguments\":" joined with (provider_quote(arguments) joined with "}}]},\"finish_reason\":\"tool_calls\"}]}").
 Let completed be channel.
-Spawn generation_fixture(listener, delta, completed).
+Spawn generation_fixture(echo_list_copy(listener), delta, completed).
 Let generated be agent_generate_local(database, run, request, "{\"model\":\"fixture\",\"stream\":true,\"messages\":[]}", the item 2 of listener, "/v1/chat/completions", -1, 65536, "0").
 Let served be receive from completed.
 Let closed be local_socket_close(listener).
@@ -112,7 +112,7 @@ Change changed to sql_execute(journal, "UPDATE discord_voice_recording_terminal_
 Change configured to ep_dlcall2(ep_dlsym(fixture, "fixture_configure"), 13, str_to_ptr(get_argument(2))).
 Change outcome to discord_voice_recording_terminal_tick(get_argument(3), "fixture-token-no-network-123456", journal, "900", ["200"], get_argument(4), "/absent-fixture-stop").
 Let state be history_collect_one(archive_prepare(journal, "SELECT confirmed,receipt FROM discord_voice_recording_terminal_delivery;")).
-If not (outcome is "recording-terminal-missing") or not (archive_list_text(state, 1) is "1") or the length of archive_list_text(state, 2) is less than 80 or ep_dlcall0(ep_dlsym(fixture, "fixture_recording_patches")) is not 0 or ep_dlcall0(ep_dlsym(fixture, "fixture_recording_posts")) is not 1.
+If not (outcome is "recording-terminal-missing") or not (archive_list_text(state, 1) is "1") or string_length(archive_list_text(state, 2)) is less than 80 or ep_dlcall0(ep_dlsym(fixture, "fixture_recording_patches")) is not 0 or ep_dlcall0(ep_dlsym(fixture, "fixture_recording_posts")) is not 1.
 Say outcome.
 Give back 52.
 Done.
@@ -170,7 +170,7 @@ Change added to append_list(config, "/absent-fixture-stop").
 Let stop be channel.
 Let completed be channel.
 Send 1 to stop.
-Spawn discord_voice_recording_terminal_worker(config, stop, completed).
+Spawn discord_voice_recording_terminal_worker(echo_list_copy(config), stop, completed).
 Let waits be an empty list.
 Change added to append_list(waits, completed).
 If select(waits, 5000) is less than 0, give back 49.

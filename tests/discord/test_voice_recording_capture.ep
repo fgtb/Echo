@@ -110,7 +110,7 @@ Let listener be local_socket_listen(0).
 Let arguments be "{\"operation\":" joined with (provider_quote(operation) joined with ",\"intent\":\"voice-intent\"}").
 Let delta be "{\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"voice-call\",\"function\":{\"name\":\"discord_voice\",\"arguments\":" joined with (provider_quote(arguments) joined with "}}]},\"finish_reason\":\"tool_calls\"}]}").
 Let completed be channel.
-Spawn generation_fixture(listener, delta, completed).
+Spawn generation_fixture(echo_list_copy(listener), delta, completed).
 Let generated be agent_generate_local(database, run, request, "{\"model\":\"fixture\",\"stream\":true,\"messages\":[]}", the item 2 of listener, "/v1/chat/completions", -1, 65536, "0").
 Let served be receive from completed.
 Let closed be local_socket_close(listener).
@@ -397,8 +397,8 @@ Change added to append_list(connection, peer_io).
 Change added to append_list(connection, credentials).
 Change added to append_list(connection, "600").
 Change added to append_list(connection, 0).
-Let owner be [connection, "voice-intent", "generation", "900"].
-Let engine be [owner, get_argument(1), 1, peer_controller, 0, participants, 2].
+Let owner be [echo_any(connection), echo_any("voice-intent"), echo_any("generation"), echo_any("900")].
+Let engine be [echo_any(owner), echo_any(get_argument(1)), echo_any(1), echo_any(peer_controller), echo_any(0), echo_any(participants), echo_any(2)].
 Let stream be discord_voice_recording_capture_stream(engine, receiver).
 If discord_voice_recording_frames_schema(journal) is not 0, give back 132.
 Let enabled be sql_execute(journal, "INSERT INTO discord_voice_recording_runtime VALUES(1,1);").
@@ -560,7 +560,7 @@ Change changed to sql_execute(journal, "UPDATE discord_voice_connections SET sta
 Change locked to sql_execute(journal, "BEGIN IMMEDIATE;").
 Let denied be discord_voice_recording_capture_poll(journal, database, stream, "recording", proof, "900", ["200"], ["500"], "/absent-fixture-stop").
 Change unlocked to sql_execute(journal, "COMMIT;").
-If not (archive_list_text(denied, 0) is "recording-capture-owner-denied") or the item 3 of stream is not 0 or the length of archive_list_text(stream, 2) is not 0.
+If not (archive_list_text(denied, 0) is "recording-capture-owner-denied") or the item 3 of stream is not 0 or string_length(archive_list_text(stream, 2)) is not 0.
 Say archive_list_text(denied, 0).
 Give back 117.
 Done.

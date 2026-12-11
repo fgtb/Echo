@@ -10,13 +10,13 @@ Give back 0.
 Done.
 Let rows be an empty list.
 Let state be an empty list.
-Change state to [session, path, user, rows, 0, 0, 0].
+Change state to [echo_any(session), echo_any(path), echo_any(user), echo_any(rows), echo_any(0), echo_any(0), echo_any(0)].
 Give back state.
 Done.
 
 To discord_voice_transitions_close with state (List) returning Number.
 If state is 0 or the length of state is not 7, give back 0.
-For each row in the item 3 of state.
+For each row in echo_list(the item 3 of state).
 Let closed be discord_voice_snapshot_close(the item 2 of row).
 Let changed be set_list(row, 2, 0).
 Done.
@@ -35,7 +35,7 @@ Give back "transition-capture-failed".
 Done.
 Let rows be the item 3 of state.
 Let pending be 0.
-For each row in rows.
+For each row in echo_list(rows).
 If the item 3 of row is 0, increase pending by 1.
 If the first item of row is transition.
 Let same be 0.
@@ -65,9 +65,9 @@ Give back "too-many-pending-transitions".
 Done.
 Let serial be the item 6 of state + 1.
 Let row be an empty list.
-Change row to [transition, serial, snapshot, 0].
+Change row to [echo_any(transition), echo_any(serial), echo_any(snapshot), echo_any(0)].
 Let retained be an empty list.
-For each prior in rows.
+For each prior in echo_list(rows).
 If the item 3 of prior is 0 or the item 1 of prior is at least the item 4 of state - 64.
 Let added be append_list(retained, prior).
 Done.
@@ -94,7 +94,7 @@ Let closed be discord_voice_epoch_close(epoch).
 Change closed to discord_voice_transitions_close(state).
 Give back "transition-membership-invalid".
 Done.
-For each row in the item 3 of state.
+For each row in echo_list(the item 3 of state).
 If the first item of row is transition.
 If the item 1 of row is less than the item 4 of state.
 Give back "stale-transition".
@@ -107,7 +107,7 @@ Give back "transition-apply-failed".
 Done.
 Let changed be set_list(state, 4, the item 1 of row).
 Change changed to set_list(row, 3, 1).
-For each prior in the item 3 of state.
+For each prior in echo_list(the item 3 of state).
 If the item 1 of prior is at most the item 4 of state.
 Let closed be discord_voice_snapshot_close(the item 2 of prior).
 Change changed to set_list(prior, 2, 0).

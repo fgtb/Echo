@@ -11,7 +11,7 @@ Let identity be "step-" joined with int_to_string(step).
 Let listener be local_socket_listen(0).
 Let delta be "{\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":" joined with (provider_quote(identity) joined with (",\"function\":{\"name\":" joined with (provider_quote(name) joined with (",\"arguments\":" joined with (provider_quote(arguments) joined with "}}]},\"finish_reason\":\"tool_calls\"}]}"))))).
 Let completed be channel.
-Spawn generation_fixture(listener, delta, completed).
+Spawn generation_fixture(echo_list_copy(listener), delta, completed).
 Let generated be agent_generate_local(database, run, run joined with (":" joined with identity), "{\"model\":\"fixture\",\"stream\":true,\"messages\":[]}", the item 2 of listener, "/v1/chat/completions", -1, 65536, "0").
 Let served be receive from completed.
 Let closed be local_socket_close(listener).
@@ -61,7 +61,7 @@ Change source to archive_read_event(database, "old-name:user").
 Let old_claim be knowledge_record(database, "old-name", "semantic", "laboratory", "name", "south-lab-824", "source-account", "old-name:user", archive_list_text(source, 6), "2026-01-01", "", "").
 Let changed be web_submit_owned(database, "owner", "new-name", "", "Correction: the laboratory is now named north-lab-641.").
 Change source to archive_read_event(database, "new-name:user").
-Let corrected be knowledge_record(database, "new-name", "semantic", "laboratory", "name", "north-lab-641", "source-account", "new-name:user", archive_list_text(source, 6), "2026-04-01", "", substring(old_claim, 9, the length of old_claim - 9)).
+Let corrected be knowledge_record(database, "new-name", "semantic", "laboratory", "name", "north-lab-641", "source-account", "new-name:user", archive_list_text(source, 6), "2026-04-01", "", substring(old_claim, 9, string_length(old_claim) - 9)).
 If (episode contains "recorded:") is not 1 or (corrected contains "recorded:") is not 1.
 Give back 7.
 Done.

@@ -10,7 +10,7 @@ Let listener be local_socket_listen(0).
 Let delta be "{\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"jobs\",\"function\":{\"name\":\"__FIXTURE_TOOL__\",\"arguments\":" joined with (provider_quote(arguments) joined with "}}]},\"finish_reason\":\"tool_calls\"}]}").
 Change delta to ptr_to_str(string_replace(delta, "__FIXTURE_TOOL__", name)).
 Let completed be channel.
-Spawn generation_fixture(listener, delta, completed).
+Spawn generation_fixture(echo_list_copy(listener), delta, completed).
 Let generated be agent_generate_local(database, run, run joined with ":request", "{\"model\":\"fixture\",\"stream\":true,\"messages\":[]}", the item 2 of listener, "/v1/chat/completions", -1, 65536, "0").
 Let served be receive from completed.
 Let closed be local_socket_close(listener).

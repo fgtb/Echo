@@ -84,7 +84,7 @@ Give back 1.
 Done.
 Let data be "{\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"rebuild\",\"function\":{\"name\":\"session_rebuild_recap\",\"arguments\":\"{\\\"reason\\\":\\\"Recheck the original request and preserve café.\\\"}\"}}]},\"finish_reason\":\"tool_calls\"}]}".
 Let generated_done be channel.
-Spawn generation_fixture(listener, data, generated_done).
+Spawn generation_fixture(echo_list_copy(listener), data, generated_done).
 Let generated be agent_generate_local(database, "run", "request-tool", "{\"model\":\"fixture\",\"stream\":true,\"messages\":[]}", the item 2 of listener, "/v1/chat/completions", -1, 4096, "0").
 Let served be receive from generated_done.
 If generated is not 0 or served is not 0 or agent_tool_step(database, "run") is not 0 or agent_tool_step(database, "run") is not 0.
@@ -104,7 +104,7 @@ Give back 1.
 Done.
 Done.
 Let first_objective be objective joined with "".
-Spawn rebuild_provider_fixture(listener, first_objective, completed, 0, finish).
+Spawn rebuild_provider_fixture(echo_list_copy(listener), first_objective, completed, 0, finish).
 Let status be agent_loop(database, "run", "fixture", the item 2 of listener, 20, -1, 4096).
 Say "Agent status: " joined with status.
 If gap is 0 and not (status is "completed"), give back 1.
@@ -123,7 +123,7 @@ If not (ptr_to_str(the first item of before) is ptr_to_str(the first item of aft
 Give back 1.
 Done.
 Let resumed_done be channel.
-Spawn rebuild_provider_fixture(listener, objective, resumed_done, 2, 3).
+Spawn rebuild_provider_fixture(echo_list_copy(listener), objective, resumed_done, 2, 3).
 If not (agent_loop(database, "run", "fixture", the item 2 of listener, 20, -1, 4096) is "completed").
 Give back 1.
 Done.

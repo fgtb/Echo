@@ -28,7 +28,7 @@ If directory is less than 0 or output is less than 0 or errors is less than 0 or
 Give back 3.
 Done.
 Let done be channel.
-Spawn fetch_cancel_when_started(get_argument(3), pipe, done).
+Spawn fetch_cancel_when_started(get_argument(3), echo_list_copy(pipe), done).
 Let arguments be ["https://httpbingo.org/delay/10", get_argument(3)].
 Let environment be ["LC_ALL=C", "PATH=/usr/bin:/bin"].
 Let result be provider_helper_run(database, "fetch-cancel", "cancelled-fetch", get_argument(2), arguments, environment, directory, output, errors, the first item of pipe).

@@ -27,7 +27,7 @@ Give back 1.
 Done.
 Let completed be channel.
 Let candidate_copy be ptr_to_str(the item 1 of candidate) joined with "".
-Spawn compaction_recovery_fixture(listener, candidate_copy, endpoint, 1, completed).
+Spawn compaction_recovery_fixture(echo_list_copy(listener), candidate_copy, endpoint, 1, completed).
 Let failed be receive from completed.
 If failed is not 0, give back 1.
 Repeat while 1 is 1.

@@ -50,7 +50,7 @@ Let name be "daveDecryptorCreate".
 If sending is 1, change name to "daveEncryptorCreate".
 Let handle be ep_dlcall0(ep_dlsym(library, name)).
 Let state be an empty list.
-Change state to [library, handle, session, sending, ssrc].
+Change state to [echo_any(library), echo_any(handle), echo_any(session), echo_any(sending), echo_any(ssrc)].
 If handle is 0.
 Let released be ep_dlcall1(ep_dlsym(library, "daveKeyRatchetDestroy"), ratchet).
 Let closed be discord_voice_media_close(state).

@@ -36,7 +36,7 @@ If not (archive_list_text(submitted, 0) is "accepted"), give back 12.
 Let listener be local_socket_listen(0).
 Let delta be "{\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"voice-call\",\"function\":{\"name\":\"discord_voice\",\"arguments\":\"{}\"}}]},\"finish_reason\":\"tool_calls\"}]}".
 Let completed be channel.
-Spawn generation_fixture(listener, delta, completed).
+Spawn generation_fixture(echo_list_copy(listener), delta, completed).
 Let generated be agent_generate_local(database, "discord-message:100", "voice-request", "{\"model\":\"fixture\",\"stream\":true,\"messages\":[]}", the item 2 of listener, "/v1/chat/completions", -1, 65536, "0").
 Let served be receive from completed.
 Let closed be local_socket_close(listener).
@@ -59,7 +59,7 @@ Repeat while mode is less than 3.
 Let configured be ep_dlcall2(ep_dlsym(fixture, "fixture_configure"), mode, str_to_ptr(get_argument(2))).
 Let proof be discord_voice_request_proof(get_argument(3), "fixture-token-no-network-123456", journal, database, "voice-intent", "900", ["200"], admin_ids, get_argument(4), "/absent-fixture-stop", 1).
 If mode is 0.
-If not (archive_list_text(proof, 0) is "allowed") or the item 3 of proof is not 1 or the length of archive_list_text(proof, 4) is not 64.
+If not (archive_list_text(proof, 0) is "allowed") or the item 3 of proof is not 1 or string_length(archive_list_text(proof, 4)) is not 64.
 Say archive_list_text(proof, 0).
 Give back 28.
 Done.
@@ -78,7 +78,7 @@ If not (discord_voice_worker_check(journal, database, "voice-intent", proof, "90
 Give back 34.
 Done.
 Change changed to set_list(proof, 6, 1).
-Let retained_proof be proof.
+Let retained_proof be echo_list(proof).
 Done.
 If mode is 1 and not (archive_list_text(proof, 0) is "voice-speak-denied").
 Say archive_list_text(proof, 0).
@@ -134,7 +134,7 @@ Change paths to ["unused", "unused", "unused"].
 If get_argument(6) is "stale".
 Let rejected_owner be discord_voice_worker_activate(journal, database, binding, claim_proof, "900", ["200"], admin_ids, "/absent-fixture-stop", 1, paths, 1, 100).
 Let terminal be history_collect_one(archive_prepare(journal, "SELECT state FROM discord_voice_intents WHERE identity='voice-intent';")).
-If rejected_owner is not 0 or ep_dlcall0(ep_dlsym(socket_library, "fixture_calls")) is not 0 or ep_dlcall0(ep_dlsym(socket_library, "fixture_cleanups")) is not 1 or not (archive_list_text(terminal, 1) is "leave-required") or the length of archive_list_text(credentials, 3) is not 0.
+If rejected_owner is not 0 or ep_dlcall0(ep_dlsym(socket_library, "fixture_calls")) is not 0 or ep_dlcall0(ep_dlsym(socket_library, "fixture_cleanups")) is not 1 or not (archive_list_text(terminal, 1) is "leave-required") or string_length(archive_list_text(credentials, 3)) is not 0.
 Give back 45.
 Done.
 Say "PASS: stale post-preparation proof prevents Identify, disposes credentials/socket and requires leave.".
@@ -269,7 +269,7 @@ Otherwise:
 If the item 6 of player is not 1 or the item 2 of player is not 0 or the first item of pending_blob is not 0 or the item 5 of pcm_reader is not 1 or the item 6 of playback is not 1 or the item 4 of engine is not 1.
 Give back 52.
 Done.
-If ep_dlcall0(ep_dlsym(socket_library, "fixture_calls")) is not 2 or ep_dlcall0(ep_dlsym(socket_library, "fixture_cleanups")) is not 1 or the length of archive_list_text(credentials, 3) is not 0.
+If ep_dlcall0(ep_dlsym(socket_library, "fixture_calls")) is not 2 or ep_dlcall0(ep_dlsym(socket_library, "fixture_cleanups")) is not 1 or string_length(archive_list_text(credentials, 3)) is not 0.
 Give back 57.
 Done.
 Let closed_state be history_collect_one(archive_prepare(journal, "SELECT i.state,c.state FROM discord_voice_intents i JOIN discord_voice_connections c ON c.identity=i.identity WHERE i.identity='voice-intent';")).

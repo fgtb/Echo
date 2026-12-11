@@ -36,7 +36,7 @@ Repeat while index is less than 64.
 Let added be append_list(slots, -1).
 Increase index by 1.
 Done.
-Give back [ssrc, -1, slots].
+Give back [echo_any(ssrc), echo_any(-1), echo_any(slots)].
 Done.
 
 To discord_voice_replay_available with state (List) and nonce (Number) returning Number.

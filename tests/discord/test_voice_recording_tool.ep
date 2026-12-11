@@ -25,7 +25,7 @@ Let listener be local_socket_listen(0).
 Let arguments be "{\"operation\":" joined with (provider_quote(operation) joined with ",\"intent\":\"voice-intent\"}").
 Let delta be "{\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"voice-call\",\"function\":{\"name\":\"discord_voice\",\"arguments\":" joined with (provider_quote(arguments) joined with "}}]},\"finish_reason\":\"tool_calls\"}]}").
 Let completed be channel.
-Spawn generation_fixture(listener, delta, completed).
+Spawn generation_fixture(echo_list_copy(listener), delta, completed).
 Let generated be agent_generate_local(database, run, request, "{\"model\":\"fixture\",\"stream\":true,\"messages\":[]}", the item 2 of listener, "/v1/chat/completions", -1, 65536, "0").
 Let served be receive from completed.
 Let closed be local_socket_close(listener).
@@ -82,7 +82,7 @@ Done.
 Change result to discord_voice_perform(get_argument(3), "fixture-token-no-network-123456", journal, database, "discord-message:101", "voice-call", source, options, "900", ["200"], ["500"], get_argument(4), "/absent-fixture-stop").
 Let fields be provider_json_tokens(result).
 Let identity be provider_value(fields, provider_member(fields, 0, "recording")).
-If not (provider_value(fields, provider_member(fields, 0, "status")) is "pending-notice") or the length of identity is not 64.
+If not (provider_value(fields, provider_member(fields, 0, "status")) is "pending-notice") or string_length(identity) is not 64.
 Say result.
 Give back 44.
 Done.

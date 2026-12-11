@@ -59,7 +59,7 @@ If prompt is less than 0, give back history_status("invalid-onboarding-prompts")
 If provider_kind(fields, prompt) is ",", increase prompt by 1.
 Done.
 Done.
-Give back ["valid", roles, channels, emojis].
+Give back [echo_any("valid"), echo_any(roles), echo_any(channels), echo_any(emojis)].
 Done.
 
 # Candidate settings are used for reference/permission checks only. The request
@@ -95,19 +95,19 @@ To discord_onboarding_references_current with library (Text), token (Text), jour
 Let references be discord_onboarding_references(candidate).
 If not (archive_list_text(references, 0) is "valid"), give back 0.
 Let roles be the item 1 of references.
-For each item in roles.
+For each item in echo_list(roles).
 If discord_onboarding_role_allowed(bundle, guild, actor, bot, ptr_to_str(item)) is 0.
 Give back 0.
 Done.
 Done.
 Let channels be the item 2 of references.
-For each item in channels.
+For each item in echo_list(channels).
 If discord_automod_channel_reference(library, token, journal, directory_path, bundle, guild, actor, bot, ptr_to_str(item)) is 0.
 Give back 0.
 Done.
 Done.
 Let emojis be the item 3 of references.
-For each item in emojis.
+For each item in echo_list(emojis).
 Let identity be ptr_to_str(item).
 Let route be "/guilds/" joined with (guild joined with ("/emojis/" joined with identity)).
 Let observed be discord_access_get(library, token, journal, directory_path, route, "GET:onboarding-guild-emoji", guild).

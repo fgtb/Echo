@@ -11,7 +11,7 @@ Let request be run joined with (":" joined with call_id).
 Let listener be local_socket_listen(0).
 Let delta be "{\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":" joined with (provider_quote(call_id) joined with (",\"function\":{\"name\":" joined with (provider_quote(name) joined with (",\"arguments\":" joined with (provider_quote(arguments) joined with "}}]},\"finish_reason\":\"tool_calls\"}]}"))))).
 Let completed be channel.
-Spawn generation_fixture(listener, delta, completed).
+Spawn generation_fixture(echo_list_copy(listener), delta, completed).
 Let generated be agent_generate_local(database, run, request, "{\"model\":\"fixture\",\"stream\":true,\"messages\":[]}", the item 2 of listener, "/v1/chat/completions", -1, 65536, "0").
 Let served be receive from completed.
 Let closed be local_socket_close(listener).
@@ -93,8 +93,8 @@ Done.
 # worker has independently reviewed and published that exact request.
 To registered_fixture_lifecycle with database (Number) and mode (Text) returning Number.
 Let requesting be string_index_of(mode, "request-") is 0.
-Let action be substring(mode, 7, the length of mode - 7).
-If requesting, change action to substring(mode, 8, the length of mode - 8).
+Let action be substring(mode, 7, string_length(mode) - 7).
+If requesting, change action to substring(mode, 8, string_length(mode) - 8).
 If not (action is "quarantined" or else action is "active" or else action is "retired").
 Give back 30.
 Done.

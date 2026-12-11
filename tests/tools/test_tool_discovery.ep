@@ -65,7 +65,7 @@ If not (returned_name is exact_name).
 Say exact_result.
 Give back 19.
 Done.
-If not (provider_value(tokens, provider_member(tokens, contract, "schema_sha256")) is ep_sha256(exact_schema)) or not (provider_value(tokens, provider_member(tokens, contract, "minimum_role")) is "user") or the length of provider_value(tokens, provider_member(tokens, contract, "recovery")) is 0.
+If not (provider_value(tokens, provider_member(tokens, contract, "schema_sha256")) is ep_sha256(exact_schema)) or not (provider_value(tokens, provider_member(tokens, contract, "minimum_role")) is "user") or string_length(provider_value(tokens, provider_member(tokens, contract, "recovery"))) is 0.
 Give back 16.
 Done.
 Let next be history_tool_integer(tokens, "next_after").
@@ -81,7 +81,7 @@ Give back 9.
 Done.
 For each name in ["workspace_read_workbook", "workspace_create_workbook", "workspace_edit_workbook"].
 Let found be tool_discovery_execute(database, "user-run", "{\"query\":" joined with (provider_quote(ptr_to_str(name)) joined with ",\"after\":0,\"catalog_digest\":\"\"}")).
-If the length of get_env("ECHO_WORKSPACE_ROOT") is 0:
+If string_length(get_env("ECHO_WORKSPACE_ROOT")) is 0:
     If not (provider_value(provider_json_tokens(found), provider_member(provider_json_tokens(found), 0, "status")) is "end").
     Give back 17.
     Done.
@@ -98,7 +98,7 @@ Let listener be local_socket_listen(0).
 Let arguments be "{\"query\":\"history_read\",\"after\":0,\"catalog_digest\":\"\"}".
 Let delta be "{\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"discover\",\"function\":{\"name\":\"tool_search\",\"arguments\":" joined with (provider_quote(arguments) joined with "}}]},\"finish_reason\":\"tool_calls\"}]}").
 Let completed be channel.
-Spawn generation_fixture(listener, delta, completed).
+Spawn generation_fixture(echo_list_copy(listener), delta, completed).
 Let generated be agent_generate_local(database, "user-run", "request", "{\"model\":\"fixture\",\"stream\":true,\"messages\":[]}", the item 2 of listener, "/v1/chat/completions", -1, 65536, "0").
 Let served be receive from completed.
 If generated is not 0 or served is not 0 or agent_tool_step(database, "user-run") is not 0.

@@ -22,7 +22,7 @@ Let root be workspace_session_open(database, library, "owner", session, get_argu
 If root is less than 0, give back 1.
 Let original_text be "Workspace source: café survives restart.".
 Let descriptor be workspace_file_open(library, root, "source.txt", 1).
-If descriptor is less than 0 or file_stage_write(library, descriptor, str_to_ptr(original_text), the length of original_text) is not 0 or file_stage_finish(library, descriptor) is not 0.
+If descriptor is less than 0 or file_stage_write(library, descriptor, str_to_ptr(original_text), string_length(original_text)) is not 0 or file_stage_finish(library, descriptor) is not 0.
 Give back 1.
 Done.
 Let closed be net_close(root).
@@ -31,7 +31,7 @@ Let listener be local_socket_listen(0).
 If listener is 0, give back 1.
 Let delta be "{\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"list-original\",\"function\":{\"name\":\"workspace_list\",\"arguments\":\"{\\\"path\\\":\\\".\\\",\\\"offset\\\":0,\\\"entries\\\":10}\"}}]},\"finish_reason\":\"tool_calls\"}]}".
 Let completed be channel.
-Spawn generation_fixture(listener, delta, completed).
+Spawn generation_fixture(echo_list_copy(listener), delta, completed).
 Let messages be agent_run_messages(database, run).
 Let body be "{\"model\":\"fixture\",\"stream\":true,\"messages\":" joined with (messages joined with (",\"tools\":" joined with (session_tool_schemas() joined with "}"))).
 Let generated be agent_generate_local(database, run, "first-request", body, the item 2 of listener, "/v1/chat/completions", -1, 65536, "0").

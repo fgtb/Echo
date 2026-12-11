@@ -26,7 +26,7 @@ If listener is 0, give back 1.
 Let index be 0.
 Repeat while index is less than the length of replies.
 Let completed be channel.
-Spawn generation_fixture(listener, ptr_to_str(the item index of replies), completed).
+Spawn generation_fixture(echo_list_copy(listener), ptr_to_str(the item index of replies), completed).
 Let messages be agent_run_messages(database, run).
 Let body be "{\"model\":\"fixture\",\"stream\":true,\"messages\":" joined with (messages joined with (",\"tools\":" joined with (session_tool_schemas() joined with "}"))).
 Let generated be agent_generate_local(database, run, "generation:" joined with int_to_string(index), body, the item 2 of listener, "/v1/chat/completions", -1, 65536, "0").

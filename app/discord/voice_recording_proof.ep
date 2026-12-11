@@ -22,7 +22,7 @@ Give back archive_list_text(guarded, 0).
 Done.
 Let row be history_collect_one(checkpoint_prepare(journal, "SELECT intent,notice,request FROM discord_voice_recordings WHERE identity=?1 AND state='active' AND notice<>'' AND notice_receipt<>'';", [identity])).
 If not (archive_list_text(row, 0) is "found"), give back "recording-not-active".
-If proof is 0 or the length of proof is not 7 or not (archive_list_text(proof, 0) is "recording-proof") or not (archive_list_text(proof, 1) is identity) or not (archive_list_text(proof, 2) is archive_list_text(row, 1)) or not (archive_list_text(proof, 3) is archive_list_text(row, 2)) or not (archive_list_text(proof, 4) is archive_list_text(row, 3)) or the length of archive_list_text(proof, 6) is not 64.
+If proof is 0 or the length of proof is not 7 or not (archive_list_text(proof, 0) is "recording-proof") or not (archive_list_text(proof, 1) is identity) or not (archive_list_text(proof, 2) is archive_list_text(row, 1)) or not (archive_list_text(proof, 3) is archive_list_text(row, 2)) or not (archive_list_text(proof, 4) is archive_list_text(row, 3)) or string_length(archive_list_text(proof, 6)) is not 64.
 Give back "recording-proof-binding-denied".
 Done.
 Give back discord_voice_worker_check(journal, database, archive_list_text(row, 1), the item 5 of proof, bot, guilds, admins, stop_file, 0).
@@ -65,7 +65,7 @@ If not (archive_list_text(current, 0) is "recording-native-current").
 Give back current.
 Done.
 Let evidence be ep_sha256(archive_list_text(text_channel, 2) joined with archive_list_text(voice_channel, 2)).
-Give back ["recording-preflight", identity, guarded, transport, evidence].
+Give back [echo_any("recording-preflight"), echo_any(identity), echo_any(guarded), echo_any(transport), echo_any(evidence)].
 Done.
 
 To discord_voice_recording_proof with library (Text), token (Text), journal (Number), database (Number), identity (Text), bot (Text), guilds (List), admins (List), directory_path (Text), and stop_file (Text) returning List.
@@ -111,7 +111,7 @@ Done.
 Change membership to the first item of (the item 1 of snapshot).
 Done.
 Let present be 0.
-For each member in the item 4 of membership.
+For each member in echo_list(the item 4 of membership).
 If archive_list_text(member, 0) is last_actor and archive_list_text(member, 1) is archive_list_text(consent, 4).
 Change present to 1.
 Done.
@@ -127,7 +127,7 @@ Give back history_status("recording-consent-control-not-visible").
 Done.
 Done.
 Let evidence be ep_sha256(archive_list_text(preflight, 4) joined with archive_list_text(observed, 2)).
-Let proof be ["recording-proof", identity, intent, message, archive_list_text(recording, 4), transport, evidence].
+Let proof be [echo_any("recording-proof"), echo_any(identity), echo_any(intent), echo_any(message), echo_any(archive_list_text(recording, 4)), echo_any(transport), echo_any(evidence)].
 Let checked be discord_voice_recording_proof_check(journal, database, identity, proof, bot, guilds, admins, stop_file).
 If not (checked is "allowed"), give back history_status(checked).
 Give back proof.

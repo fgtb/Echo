@@ -9,7 +9,7 @@ To discord_activity_deliver with library (Text), token (Text), journal (Number),
 Give back discord_activity_deliver_pooled(library, token, journal, database, identity, bot, admins, directory_path, stop_file, 0, 0).
 Done.
 
-To discord_activity_deliver_pooled with library (Text), token (Text), journal (Number), database (Number), identity (Text), bot (Text), admins (List), directory_path (Text), stop_file (Text), pooled_connection (Number), and known_secrets (List) returning Text.
+To discord_activity_deliver_pooled with library (Text), token (Text), journal (Number), database (Number), identity (Text), bot (Text), admins (List), directory_path (Text), stop_file (Text), pooled_connection (Number), and known_secrets (Any) returning Text.
 If not (string_index_of(identity, "activity-page:") is 0).
 Give back "not-activity".
 Done.
@@ -67,10 +67,10 @@ To discord_activity_deliver_connected with library (Text), token (Text), journal
 Give back discord_activity_deliver_connected_known(library, token, journal, database, identity, inbox, run, destination, user, room, guild, intake, bot, admins, directory_path, stop_file, connection, 0).
 Done.
 
-To discord_activity_deliver_connected_known with library (Text), token (Text), journal (Number), database (Number), identity (Text), inbox (Text), run (Text), destination (Text), user (Text), room (Text), guild (Text), intake (List), bot (Text), admins (List), directory_path (Text), stop_file (Text), connection (Number), and known_secrets (List) returning Text.
+To discord_activity_deliver_connected_known with library (Text), token (Text), journal (Number), database (Number), identity (Text), inbox (Text), run (Text), destination (Text), user (Text), room (Text), guild (Text), intake (List), bot (Text), admins (List), directory_path (Text), stop_file (Text), connection (Number), and known_secrets (Any) returning Text.
 Let snapshot be an empty list.
 If connection is not 0.
-Let added be append_list(snapshot, ["discord-pass-transport", connection]).
+Let added be append_list(snapshot, [echo_any("discord-pass-transport"), echo_any(connection)]).
 Done.
 Let access be discord_access_check_snapshot(library, token, journal, directory_path, bot, guild, room, user, admins, -1, an empty list, snapshot).
 If not (archive_list_text(access, 0) is "allowed").
@@ -91,11 +91,11 @@ If provider_value(thread_tokens, provider_member(thread_tokens, metadata, "archi
     If not (reopened is "archive-state-confirmed"), give back reopened.
     Change snapshot to an empty list.
     If connection is not 0.
-    Let added be append_list(snapshot, ["discord-pass-transport", connection]).
+    Let added be append_list(snapshot, [echo_any("discord-pass-transport"), echo_any(connection)]).
     Done.
-Otherwise if the length of thread_epoch is greater than 0 and discord_access_resource_epoch(journal, "GET:channel", destination) is thread_epoch.
+Otherwise if string_length(thread_epoch) is greater than 0 and discord_access_resource_epoch(journal, "GET:channel", destination) is thread_epoch.
 Let observed_ms be ep_time_now_ms().
-Let added be append_list(snapshot, [thread_route, "GET:channel", destination, thread_epoch, observed, observed_ms]).
+Let added be append_list(snapshot, [echo_any(thread_route), echo_any("GET:channel"), echo_any(destination), echo_any(thread_epoch), echo_any(observed), echo_any(observed_ms)]).
 Let saved be discord_access_metadata_save(journal, thread_route, "GET:channel", destination, thread_epoch, observed, observed_ms).
 Done.
 Let target_access be discord_access_check_snapshot(library, token, journal, directory_path, bot, guild, destination, user, admins, -1, an empty list, snapshot).

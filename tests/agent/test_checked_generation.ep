@@ -3,10 +3,10 @@ Use "../fixtures/json_fixture".
 Use "../fixtures/generation_fixture".
 
 To checked_reply with listener (List), method (Text), path (Text), request (Text), and response (Text) returning Number.
-Let wire be "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: " joined with int_to_string(the length of response).
+Let wire be "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: " joined with int_to_string(string_length(response)).
 Change wire to wire joined with ("\r\n\r\n" joined with response).
 Let completed be channel.
-Spawn json_fixture(listener, method, path, request, wire, completed).
+Spawn json_fixture(echo_list_copy(listener), method, path, request, wire, completed).
 Give back receive from completed.
 Done.
 
@@ -15,7 +15,7 @@ Let failure be checked_reply(listener, "GET", "/v1/models", "", "{\"data\":[{\"i
 Increase failure by checked_reply(listener, "GET", "/props", "", "{\"default_generation_settings\":{\"n_ctx\":4096,\"params\":{\"n_predict\":-1}}}").
 Increase failure by checked_reply(listener, "POST", "/v1/chat/completions/input_tokens", body, "{\"input_tokens\":42}").
 Let generation_done be channel.
-Spawn generation_fixture(listener, "{\"choices\":[{\"index\":0,\"delta\":{\"content\":\"checked answer\"},\"finish_reason\":\"stop\"}]}", generation_done).
+Spawn generation_fixture(echo_list_copy(listener), "{\"choices\":[{\"index\":0,\"delta\":{\"content\":\"checked answer\"},\"finish_reason\":\"stop\"}]}", generation_done).
 Let generated be receive from generation_done.
 Send failure + generated to completed.
 Give back 0.
@@ -43,7 +43,7 @@ If listener is 0, give back 1.
 Let body be "{\"model\":\"fixture\",\"messages\":[{\"role\":\"user\",\"content\":\"fixture objective\"}],\"stream\":true}".
 Let body_copy be body joined with "".
 Let completed be channel.
-Spawn checked_server(listener, body_copy, completed).
+Spawn checked_server(echo_list_copy(listener), body_copy, completed).
 Let decision be agent_generate_checked(database, "run", "request", body, the item 2 of listener, 20, -1, 65536, "0").
 Let server_result be receive from completed.
 If server_result is not 0 or not (ptr_to_str(the first item of decision) is "advanced").

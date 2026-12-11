@@ -12,7 +12,7 @@ Let delta be "{\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"Fixt
 Change delta to delta joined with (",\"function\":{\"name\":" joined with provider_quote(name)).
 Change delta to delta joined with (",\"arguments\":" joined with (provider_quote(arguments) joined with "}}]},\"finish_reason\":\"tool_calls\"}]}")).
 Let completed be channel.
-Spawn generation_fixture(listener, delta, completed).
+Spawn generation_fixture(echo_list_copy(listener), delta, completed).
 Let body be session_request_body_owned(database, run, "fixture", agent_run_messages(database, run)).
 If (body contains "scratchpad") is 0 or provider_json_tokens(body) is 0.
 Give back 2.
@@ -37,7 +37,7 @@ If web_pairing_invite(database, device) is not 0 or web_device_pair(database, de
 Give back 3.
 Done.
 Done.
-Let private be web_submit_owned(database, "a", "private", "", "Private notes").
+Let private_item be web_submit_owned(database, "a", "private", "", "Private notes").
 If (scratchpad_execute(database, "private", "{\"operation\":\"write\",\"name\":\"work\",\"text\":\"PRIVATE_CANARY\",\"previous_revision\":\"\"}") contains "saved") is 0.
 Give back 4.
 Done.

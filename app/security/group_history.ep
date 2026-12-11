@@ -51,7 +51,7 @@ If ep_sqlite3_finalize(statement) is not 0, give back 0.
 Let index be 0.
 Repeat while index is less than the length of calls.
 Let role be capability_role(tool_capability(archive_list_text(calls, index + 1))).
-If the length of role is 0, give back 0.
+If string_length(role) is 0, give back 0.
 If role is "admin" and group_privileged_audience_allows(database, archive_list_text(calls, index)) is 0.
 Give back 0.
 Done.

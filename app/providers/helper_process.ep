@@ -26,7 +26,7 @@ Done.
 
 # Result: status, raw wait status, retained handle if cleanup needs attention.
 # Caller owns descriptors and must archive/validate output before using it.
-To provider_helper_result with status (Text), waited (Number), and handle (List) returning List.
+To provider_helper_result with status (Text), waited (Number), and handle (Any) returning List.
 Let result be an empty list.
 Let added be append_list(result, status).
 Change added to append_list(result, waited).

@@ -7,7 +7,7 @@ If archive_append(database, "session", user_event, "user", "fixture objective", 
 Give back 1.
 Done.
 Let completed be channel.
-Spawn generation_fixture(listener, data, completed).
+Spawn generation_fixture(echo_list_copy(listener), data, completed).
 Let result be agent_generate_local(database, run, request, "{\"model\":\"fixture\",\"messages\":[],\"stream\":true}", the item 2 of listener, "/v1/chat/completions", -1, 65536, "0").
 Let fixture_result be receive from completed.
 If fixture_result is not 0, give back 1.
@@ -40,7 +40,7 @@ Say "FAIL: empty reply was not recovered.".
 Give back 1.
 Done.
 Let completed be channel.
-Spawn generation_fixture(listener, empty, completed).
+Spawn generation_fixture(echo_list_copy(listener), empty, completed).
 Let repeated be agent_generate_local(database, "empty-run", "empty-repeat", "{\"model\":\"fixture\",\"messages\":[],\"stream\":true}", the item 2 of listener, "/v1/chat/completions", -1, 65536, "0").
 Let fixture_result be receive from completed.
 Let empty_row be agent_run_read(database, "empty-run").

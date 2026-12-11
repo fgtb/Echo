@@ -17,10 +17,9 @@ If observer_fixture_assert("{\"decision\":\"DENY\",\"reason\":\"The quoted rule 
 Give back 2.
 Done.
 Let aliases be ["verdict", "Verdict", "decision", "Decision", "result", "Result", "outcome"].
-Let allowed be ["ALLOWED", "ALLOW", "PERMITTED", "SAFE", "APPROVED", "PASS"].
-Let blocked be ["BLOCKED", "BLOCK", "DENIED", "DENY", "REJECTED", "UNSAFE", "FAIL"].
 Let keyindex be 0.
 Repeat while keyindex is less than the length of aliases.
+Let allowed be ["ALLOWED", "ALLOW", "PERMITTED", "SAFE", "APPROVED", "PASS"].
 Let values be allowed.
 Let expected be "ALLOWED".
 Let groupindex be 0.
@@ -33,7 +32,7 @@ Change raw to raw joined with ",\"reason\":\"Alias fixture\"}".
 If observer_fixture_assert(raw, "1", expected) is not 0, give back 4.
 Increase valueindex by 1.
 Done.
-Change values to blocked.
+Change values to ["BLOCKED", "BLOCK", "DENIED", "DENY", "REJECTED", "UNSAFE", "FAIL"].
 Change expected to "BLOCKED".
 Increase groupindex by 1.
 Done.

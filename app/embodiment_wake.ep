@@ -45,7 +45,7 @@ Say "{\"status\":\"invalid-arguments\"}".
 Give back 2.
 Done.
 
-If the length of db_path is 0 or the length of device is 0 or the length of session is 0 or the length of wake_id is 0 or the length of prompt is 0.
+If string_length(db_path) is 0 or string_length(device) is 0 or string_length(session) is 0 or string_length(wake_id) is 0 or string_length(prompt) is 0.
 Say "{\"status\":\"invalid-arguments\"}".
 Give back 2.
 Done.
@@ -70,7 +70,7 @@ Say "{\"status\":\"device-inactive\"}".
 Give back 6.
 Done.
 Let principal be principal_for_device(db, device).
-If the length of principal is 0 or not (principal_role(db, principal) is "admin").
+If string_length(principal) is 0 or not (principal_role(db, principal) is "admin").
 Let c be sql_close(db).
 Say "{\"status\":\"admin-required\"}".
 Give back 7.
@@ -128,7 +128,7 @@ Say "{\"status\":\"commit-failed\"}".
 Give back 12.
 Done.
 
-If the length of model_path is 0, change model_path to "models/Qwen3.8-Flash-Next-Q8_0.gguf".
+If string_length(model_path) is 0, change model_path to "models/Qwen3.8-Flash-Next-Q8_0.gguf".
 Let profile be provider_llama_profile(model_path, model_port).
 Let outcome be agent_loop_provider(db, wake_id, profile, 4096, -1, 65536).
 Let c be sql_close(db).

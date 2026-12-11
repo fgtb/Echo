@@ -3,10 +3,10 @@ Use "../fixtures/json_fixture".
 Use "../fixtures/generation_fixture".
 
 To review_fragment_reply with listener (List), method (Text), path (Text), body (Text), and response (Text) returning Number.
-Let wire be "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: " joined with int_to_string(the length of response).
+Let wire be "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: " joined with int_to_string(string_length(response)).
 Change wire to wire joined with ("\r\n\r\n" joined with response).
 Let completed be channel.
-Spawn json_fixture(listener, method, path, body, wire, completed).
+Spawn json_fixture(echo_list_copy(listener), method, path, body, wire, completed).
 Give back receive from completed.
 Done.
 
@@ -27,7 +27,7 @@ Increase index by 1.
 Done.
 Let data be "{\"choices\":[{\"index\":0,\"delta\":{\"content\":" joined with (provider_quote(report) joined with "},\"finish_reason\":\"stop\"}]}").
 Let generated be channel.
-Spawn generation_fixture(listener, data, generated).
+Spawn generation_fixture(echo_list_copy(listener), data, generated).
 Let outcome be receive from generated.
 Send failed + outcome to completed.
 Give back 0.
@@ -39,7 +39,7 @@ Increase failed by review_fragment_reply(listener, "GET", "/props", "", "{\"defa
 Increase failed by review_fragment_reply(listener, "POST", "/v1/chat/completions/input_tokens", body, "{\"input_tokens\":1000}").
 Let data be "{\"choices\":[{\"index\":0,\"delta\":{\"content\":" joined with (provider_quote(report) joined with "},\"finish_reason\":\"stop\"}]}").
 Let generated be channel.
-Spawn generation_fixture(listener, data, generated).
+Spawn generation_fixture(echo_list_copy(listener), data, generated).
 Let outcome be receive from generated.
 Send failed + outcome to completed.
 Give back 0.
@@ -70,7 +70,7 @@ Let half be recap_fragment_review_body("fixture", "source", history_read_piece(d
 Let listener be local_socket_listen(0).
 Let completed be channel.
 Let report_copy be report joined with "".
-Spawn review_fragment_provider(listener, full, half, report_copy, completed).
+Spawn review_fragment_provider(echo_list_copy(listener), full, half, report_copy, completed).
 Let result be recap_fragment_review_generate(database, "session", "source", "job", "source", 0, candidate, "review-fragment", "fixture", the item 2 of listener, 100, -1, 4096).
 Let failed be receive from completed.
 If failed is not 0 or not (ptr_to_str(the first item of result) is "fragment-review-pass") or the item 1 of result is not 2.
@@ -88,7 +88,7 @@ Let invalid_report be ptr_to_str(string_replace(report, "\"offset\":0", "\"offse
 Let invalid_done be channel.
 Let full_again be recap_fragment_review_body("fixture", "source", history_read_piece(database, "session", "source", 0, 4), 0, 4, candidate).
 Let half_again be recap_fragment_review_body("fixture", "source", history_read_piece(database, "session", "source", 0, 2), 0, 2, candidate).
-Spawn review_fragment_provider(listener, full_again, half_again, invalid_report, invalid_done).
+Spawn review_fragment_provider(echo_list_copy(listener), full_again, half_again, invalid_report, invalid_done).
 Let invalid be recap_fragment_review_generate(database, "session", "source", "job", "source", 0, candidate, "invalid-fragment", "fixture", the item 2 of listener, 100, -1, 4096).
 Let invalid_fixture be receive from invalid_done.
 If invalid_fixture is not 0 or not (ptr_to_str(the first item of invalid) is "invalid-review") or the item 1 of invalid is not 0 or archive_read_event(database, "invalid-fragment:fragment-review") is not 0.
@@ -99,7 +99,7 @@ Let remainder_report be ptr_to_str(string_replace(report, "\"offset\":0,\"next_o
 Change remainder_report to ptr_to_str(string_replace(remainder_report, "The prefix Aé is retained.", "The suffix 🌍B is retained.")).
 Change remainder_report to ptr_to_str(string_replace(remainder_report, "covered", "uncertain")).
 Let remainder_done be channel.
-Spawn review_remainder_provider(listener, remainder_body, remainder_report, remainder_done).
+Spawn review_remainder_provider(echo_list_copy(listener), remainder_body, remainder_report, remainder_done).
 Let library be ep_dlopen("/usr/lib/libSystem.B.dylib").
 Let collected be recap_review_collect(database, "session", "source", "job", candidate, "fixture", the item 2 of listener, 100, -1, 4096, library).
 Let remainder_fixture be receive from remainder_done.
@@ -119,7 +119,7 @@ Let synthesized_report be "{\"candidate_digest\":" joined with provider_quote(ep
 Change synthesized_report to synthesized_report joined with ",\"source_end\":\"source\",\"records\":[{\"event\":\"source\",\"verdict\":\"covered\",\"explanation\":\"Fixture deliberately overlooks fragment uncertainty.\"}],\"findings\":[]}".
 Let synthesis_body be recap_review_synthesis_body("fixture", package).
 Let synthesis_done be channel.
-Spawn review_remainder_provider(listener, synthesis_body, synthesized_report, synthesis_done).
+Spawn review_remainder_provider(echo_list_copy(listener), synthesis_body, synthesized_report, synthesis_done).
 Let synthesized be recap_review_synthesis(database, "session", "job", candidate, "synthesis", "fixture", the item 2 of listener, 100, -1, 4096).
 Let synthesis_fixture be receive from synthesis_done.
 If synthesis_fixture is not 0 or not (ptr_to_str(the first item of synthesized) is "review-repair") or archive_read_event(database, "synthesis:synthesis") is 0.

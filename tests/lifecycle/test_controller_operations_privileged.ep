@@ -10,7 +10,7 @@ Let delta be "{\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0
 Change delta to delta joined with (",\"function\":{\"name\":" joined with provider_quote(name)).
 Change delta to delta joined with (",\"arguments\":" joined with (provider_quote(arguments) joined with "}}]},\"finish_reason\":\"tool_calls\"}]}")).
 Let completed be channel.
-Spawn generation_fixture(listener, delta, completed).
+Spawn generation_fixture(echo_list_copy(listener), delta, completed).
 Let body be session_request_body_owned(database, run, "fixture", agent_run_messages(database, run)).
 If provider_json_tokens(body) is 0, give back 2.
 Let generated be agent_generate_local(database, run, request, body, the item 2 of listener, "/v1/chat/completions", -1, 65536, "0").
@@ -54,7 +54,7 @@ Let recovery be root joined with "/recovery.bin".
 Let original be "Original inert fixture bytes.".
 Let replacement be "Replacement inert fixture bytes.".
 Let charter_text be charter_verified_text(get_argument(1)).
-If the length of charter_text is 0, give back 4.
+If string_length(charter_text) is 0, give back 4.
 Let inventory be "{\"version\":1,\"targets\":[{\"path\":" joined with (provider_quote(target) joined with ",\"category\":\"agency\"}]}").
 If write_file(charter, charter_text) is not 1 or write_file(policy_path, "") is not 1 or write_file(inventory_path, inventory) is not 1 or write_file(target, original) is not 1 or write_file(candidate, replacement) is not 1 or write_file(recovery, original) is not 1.
 Give back 5.

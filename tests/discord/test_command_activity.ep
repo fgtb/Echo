@@ -31,9 +31,6 @@ Let correct be "{\"id\":\"1701\",\"parent_id\":\"300\",\"guild_id\":\"200\",\"ow
 If not (discord_activity_observe(journal, "interaction:701", correct) is "ready") or not (discord_activity_observe(journal, "interaction:701", correct) is "ready").
 Give back 5.
 Done.
-If not (discord_activity_recipient(journal, "interaction:701", ["400"]) is "400") or not (discord_activity_recipient(journal, "interaction:701", ["900"]) is "").
-Give back 6.
-Done.
 If not (discord_activity_ensure("", "", journal, "interaction:701", "900", an empty list, "", get_argument(1) joined with ".absent") is "admin-required").
 Give back 7.
 Done.

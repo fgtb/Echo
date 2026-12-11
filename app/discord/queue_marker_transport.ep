@@ -29,7 +29,7 @@ If not (status is "ready" or else status is "generating" or else status is "tool
 Give back 0.
 Done.
 Let origin be discord_intake_source(journal, source).
-If the length of discord_attachment_manifest(archive_list_text(origin, 2)) is 0.
+If string_length(discord_attachment_manifest(archive_list_text(origin, 2))) is 0.
 Give back 0.
 Done.
 Let claim be history_collect_one(checkpoint_prepare(journal, "SELECT state FROM discord_agent_jobs WHERE inbox=?1;", [source])).
@@ -46,7 +46,7 @@ Let method be archive_list_text(operation, 0).
 If not (method is "PUT" or else method is "DELETE"), give back method.
 Let marker be archive_list_text(operation, 1).
 Let encoded be discord_queue_marker_encoded(marker).
-If the length of encoded is 0, give back "invalid-marker".
+If string_length(encoded) is 0, give back "invalid-marker".
 Let origin be discord_intake_source(journal, source).
 If not (archive_list_text(origin, 0) is "found") or not (archive_list_text(origin, 1) is "MESSAGE_CREATE").
 Give back "invalid-source".
@@ -55,7 +55,7 @@ Let actor be archive_list_text(origin, 3).
 Let room be archive_list_text(origin, 4).
 Let guild be archive_list_text(origin, 5).
 Let message be archive_list_text(origin, 6).
-If the length of guild is greater than 0 and discord_contains(guilds, guild) is 0 or the length of guild is 0 and discord_contains(admins, actor) is 0.
+If string_length(guild) is greater than 0 and discord_contains(guilds, guild) is 0 or string_length(guild) is 0 and discord_contains(admins, actor) is 0.
 Give back "marker-scope-denied".
 Done.
 Let access be discord_access_check(library, token, journal, directory_path, bot, guild, room, actor, admins).

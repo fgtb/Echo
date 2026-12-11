@@ -6,7 +6,7 @@ Let completed be channel.
 Let method_copy be method joined with "".
 Let path_copy be path joined with "".
 Let body_copy be body joined with "".
-Spawn json_fixture(listener, method_copy, path_copy, body_copy, response, completed).
+Spawn json_fixture(echo_list_copy(listener), method_copy, path_copy, body_copy, response, completed).
 Let result be local_json_request(the item 2 of listener, method, path, body, -1, 65536).
 Let fixture_result be receive from completed.
 If fixture_result is not 0 or not (ptr_to_str(the first item of result) is expected_status) or not (ptr_to_str(the item 2 of result) is expected_body).

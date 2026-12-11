@@ -4,9 +4,9 @@ Use "voice_recording_delivery".
 # observations. Account type avoids prompting bots; it never grants recording
 # authority. Old sessions are discarded rather than growing a permanent cache.
 To discord_voice_recording_controller_new with intent (Text) returning List.
-If the length of intent is 0, give back 0.
+If string_length(intent) is 0, give back 0.
 Let observations be an empty list.
-Give back [intent, observations].
+Give back [echo_any(intent), echo_any(observations)].
 Done.
 
 # One tick delivers at most one notice or challenge. No REST executes on the
@@ -40,8 +40,8 @@ Give back "recording-membership-refresh-required".
 Done.
 Let members be the item 4 of (the first item of (the item 1 of snapshot)).
 Let retained be an empty list.
-For each observation in the item 1 of state.
-For each member in members.
+For each observation in echo_list(the item 1 of state).
+For each member in echo_list(members).
 If archive_list_text(observation, 0) is archive_list_text(member, 0) and archive_list_text(observation, 1) is archive_list_text(member, 1).
 Let added be append_list(retained, observation).
 Done.
@@ -74,7 +74,7 @@ If archive_list_text(observation, 0) is actor and archive_list_text(observation,
 Change account_type to archive_list_text(observation, 2).
 Done.
 Done.
-If the length of account_type is 0.
+If string_length(account_type) is 0.
 Let route be "/guilds/" joined with (archive_list_text(intent, 3) joined with ("/members/" joined with actor)).
 Let observed be discord_access_get(archive_list_text(config, 0), archive_list_text(config, 1), journal, archive_list_text(config, 8), route, "GET:member", archive_list_text(intent, 3)).
 If not (archive_list_text(observed, 0) is "observed").

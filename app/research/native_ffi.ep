@@ -1,3 +1,4 @@
+Use "../retained_text".
 # Darwin arm64 ABI adapter, based on the installed SDK ffi.h/ffitarget_arm64.h.
 # These are native structure layouts, not model/context limits. libffi computes
 # engine structure sizes and offsets from their actual member type lists.
@@ -36,7 +37,7 @@ Increase index by 1.
 Done.
 Let added be append_list(elements, 0).
 Let descriptor be [0, 851968, get_list_data_ptr(elements)].
-Give back [descriptor, elements].
+Give back [echo_any(descriptor), echo_any(elements)].
 Done.
 
 To research_ffi_pointer with structure (List) returning Number, give back get_list_data_ptr(the first item of structure).

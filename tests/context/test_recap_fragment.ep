@@ -2,10 +2,10 @@ Use "../../app/context/recap_fragment".
 Use "../fixtures/json_fixture".
 
 To fragment_reply with listener (List), method (Text), path (Text), body (Text), and response (Text) returning Number.
-Let wire be "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: " joined with int_to_string(the length of response).
+Let wire be "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: " joined with int_to_string(string_length(response)).
 Change wire to wire joined with ("\r\n\r\n" joined with response).
 Let completed be channel.
-Spawn json_fixture(listener, method, path, body, wire, completed).
+Spawn json_fixture(echo_list_copy(listener), method, path, body, wire, completed).
 Give back receive from completed.
 Done.
 
@@ -38,7 +38,7 @@ Let full be recap_fragment_body("fixture", "source", history_read_piece(database
 Let half be recap_fragment_body("fixture", "source", history_read_piece(database, "session", "source", 0, 2), 0, 2).
 Let listener be local_socket_listen(0).
 Let completed be channel.
-Spawn fragment_provider(listener, full, half, completed).
+Spawn fragment_provider(echo_list_copy(listener), full, half, completed).
 Let result be recap_fit_fragment(database, "session", "source", "source", 0, "fragment", "fixture", the item 2 of listener, 100, -1, 4096).
 Let failed be receive from completed.
 If failed is not 0 or not (ptr_to_str(the first item of result) is "ready") or the item 2 of result is not 2.

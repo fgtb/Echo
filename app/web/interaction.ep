@@ -71,10 +71,10 @@ Give back web_autonomy_environment(database, device, run, identity, enabled, goa
 Done.
 
 To web_autonomy_environment with database (Number), device (Text), run (Text), identity (Text), enabled (Number), goal (Text), and environment (Text) returning Number.
-If the length of identity is 0 or sql_execute(database, "BEGIN IMMEDIATE;") is not 0.
+If string_length(identity) is 0 or sql_execute(database, "BEGIN IMMEDIATE;") is not 0.
 Give back 1.
 Done.
-If enabled is 0 and the length of run is 0.
+If enabled is 0 and string_length(run) is 0.
 Let active_device be history_collect_one(checkpoint_prepare(database, "SELECT device FROM echo_devices WHERE device=? AND revoked=0;", [device])).
 If not (archive_list_text(active_device, 0) is "found").
 Give back archive_rollback(database).

@@ -2,17 +2,17 @@ Use "../../app/providers/llama_preflight".
 Use "../fixtures/json_fixture".
 
 To modality_reply with body (Text) returning Text.
-Give back "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: " joined with (int_to_string(the length of body) joined with ("\r\nConnection: close\r\n\r\n" joined with body)).
+Give back "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: " joined with (int_to_string(string_length(body)) joined with ("\r\nConnection: close\r\n\r\n" joined with body)).
 Done.
 
 To modality_fixture with listener (List) and completed (Number) returning Number.
 Let step be channel.
 Let models be "{\"data\":[{\"id\":\"fixture\",\"meta\":{\"n_ctx\":4096,\"n_ctx_train\":4096}}]}".
-Spawn json_fixture(listener, "GET", "/v1/models", "", modality_reply(models), step).
+Spawn json_fixture(echo_list_copy(listener), "GET", "/v1/models", "", modality_reply(models), step).
 Let first be receive from step.
 Let props be "{\"default_generation_settings\":{\"n_ctx\":4096,\"params\":{\"n_predict\":-1}},\"modalities\":{\"vision\":false}}".
 Change step to channel.
-Spawn json_fixture(listener, "GET", "/props", "", modality_reply(props), step).
+Spawn json_fixture(echo_list_copy(listener), "GET", "/props", "", modality_reply(props), step).
 Let second be receive from step.
 Let closed be local_socket_close(listener).
 Send first + second + closed to completed.
@@ -26,7 +26,7 @@ If database is 0, give back 1.
 Let listener be local_socket_listen(0).
 If listener is 0, give back 1.
 Let completed be channel.
-Spawn modality_fixture(listener, completed).
+Spawn modality_fixture(echo_list_copy(listener), completed).
 Let body be "{\"model\":\"fixture\",\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"image_url\",\"image_url\":{\"url\":\"data:image/png;base64,fixture\"}}]}]}".
 Let decision be llama_preflight(database, "session", "check", the item 2 of listener, body, 1, -1, 65536).
 Let fixture be receive from completed.

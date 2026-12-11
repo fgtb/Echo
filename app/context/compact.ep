@@ -42,7 +42,7 @@ Let job be archive_list_text(binding, 1).
 Let endpoint be archive_list_text(binding, 2).
 If external_scope_run_is_local(database, run) is 0.
 Change profile to external_invocation_create(database, run, job, profile).
-If the length of profile is 0, give back "not-authorized".
+If string_length(profile) is 0, give back "not-authorized".
 Done.
 Let cancellation be agent_cancellation_pending(library, cancellation_reader).
 If cancellation is less than 0, give back "cancellation-error".
@@ -77,7 +77,7 @@ Give back status.
 Done.
 Let candidate be archive_list_text(generated, 1).
 Let digest be recap_progress_digest(database, candidate).
-If the length of digest is 0, give back "archive-error".
+If string_length(digest) is 0, give back "archive-error".
 Let repeated be 0.
 Let index be 0.
 Repeat while index is less than the length of seen.

@@ -8,7 +8,7 @@ Let identity be "step-" joined with int_to_string(step).
 Let listener be local_socket_listen(0).
 Let delta be "{\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":" joined with (provider_quote(identity) joined with (",\"function\":{\"name\":" joined with (provider_quote(name) joined with (",\"arguments\":" joined with (provider_quote(arguments) joined with "}}]},\"finish_reason\":\"tool_calls\"}]}"))))).
 Let completed be channel.
-Spawn generation_fixture(listener, delta, completed).
+Spawn generation_fixture(echo_list_copy(listener), delta, completed).
 Let generated be agent_generate_local(database, run, run joined with (":" joined with identity), "{\"model\":\"fixture\",\"stream\":true,\"messages\":[]}", the item 2 of listener, "/v1/chat/completions", -1, 65536, "0").
 Let served be receive from completed.
 Let closed be local_socket_close(listener).
@@ -44,7 +44,7 @@ If project_fixture_step(database, "next", 0, "project", "{\"operation\":\"list\"
 Give back 6.
 Done.
 Let context be project_context(database, "next").
-If (context contains "orchard-cobalt-619") is 0 or (context contains "project-file") is 0 or the length of project_context(database, "foreign") is greater than 0.
+If (context contains "orchard-cobalt-619") is 0 or (context contains "project-file") is 0 or string_length(project_context(database, "foreign")) is greater than 0.
 Give back 7.
 Done.
 If project_manifest_valid(database, "foreign", manifest) is not 0 or project_manifest_valid(database, "next", ptr_to_str(string_replace(manifest, "todo", "made-up-status"))) is not 0.
@@ -77,7 +77,7 @@ Change change to provider_json_tokens("{\"action\":\"restore\",\"attachment\":\"
 If not (web_attachment_visibility(database, "owner", change) is "recorded") or not (project_context(database, "next") is context).
 Give back 16.
 Done.
-If not (principal_host_revocation(database, "revoke", "device:owner", 1, "fixture") is "recorded") or the length of project_context(database, "next") is greater than 0.
+If not (principal_host_revocation(database, "revoke", "device:owner", 1, "fixture") is "recorded") or string_length(project_context(database, "next")) is greater than 0.
 Give back 12.
 Done.
 Say "PASS: streamed project creation, file references, cross-session listing/selection, persistent context, invalid-state and foreign-file denial, archive chains and revocation.".

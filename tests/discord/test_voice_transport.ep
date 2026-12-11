@@ -21,7 +21,7 @@ Let changed be set_list(handshake, 0, 3).
 Let key be research_native_words(4).
 Change changed to set_list(key, 0, 123456).
 Let values be an empty list.
-Change values to [1, key].
+Change values to [echo_any(1), echo_any(key)].
 Let installed be discord_voice_transport_install(state, values).
 If ep_dlcall0(ep_dlsym(fixture, "fixture_calls")) is not 1 or ep_dlcall0(ep_dlsym(fixture, "fixture_opcode")) is not 26.
 Give back 3.

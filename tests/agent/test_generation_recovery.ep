@@ -18,7 +18,7 @@ If archive_append(database, run, request, "model_request", payload, "fixture") i
 Give back 1.
 Done.
 Let completed be channel.
-Spawn generation_fixture(listener, delta, completed).
+Spawn generation_fixture(echo_list_copy(listener), delta, completed).
 Let response be local_chat_generate(database, run, request, the item 2 of listener, "/v1/chat/completions", body, -1, 4096).
 Give back receive from completed.
 Done.

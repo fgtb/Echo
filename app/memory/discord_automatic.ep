@@ -30,12 +30,12 @@ Change journal_holder to entry.
 Done.
 Done.
 If the length of holder is 0.
-Change holder to ["discord-pass-transport", connection].
+Change holder to [echo_any("discord-pass-transport"), echo_any(connection)].
 Let added be append_list(snapshot, holder).
 Otherwise, let changed be set_list(holder, 1, connection).
 Let pass_journal be discord_store_open(get_argument(3), get_argument(7)).
 If the length of journal_holder is 0.
-Change journal_holder to ["discord-pass-journal", pass_journal].
+Change journal_holder to [echo_any("discord-pass-journal"), echo_any(pass_journal)].
 Let added be append_list(snapshot, journal_holder).
 Otherwise, let changed be set_list(journal_holder, 1, pass_journal).
 Let result be discord_memory_prepare_connected(database, run, snapshot).
@@ -54,7 +54,7 @@ If sql_execute(database, "CREATE TEMP TABLE IF NOT EXISTS echo_discord_memory_ac
 Give back 1.
 Done.
 Let current be agent_run_read(database, run).
-If current is 0 or the length of group_memory_scope(database, run) is 0.
+If current is 0 or string_length(group_memory_scope(database, run)) is 0.
 Give back 0.
 Done.
 Let session be archive_list_text(current, 0).

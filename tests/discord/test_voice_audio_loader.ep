@@ -30,9 +30,9 @@ Say archive_list_text(binding, 0).
 Give back 5.
 Done.
 Let config be an empty list.
-Change config to [get_argument(1), "audio-run", "500", binding, get_argument(4)].
+Change config to [echo_any(get_argument(1)), echo_any("audio-run"), echo_any("500"), echo_any(binding), echo_any(get_argument(4))].
 Let completed be channel.
-Spawn discord_voice_audio_load(config, completed).
+Spawn discord_voice_audio_load(echo_list_copy(config), completed).
 Let waits be an empty list.
 Let added be append_list(waits, completed).
 If select(waits, 5000) is less than 0, give back 15.

@@ -61,7 +61,7 @@ Done.
 Let event be final_event joined with ":autonomy-next".
 Let goal be autonomy_goal(database, run).
 Let cont_msg be "Runtime free-autonomy continuation (your continuous /auto free time — NOT an assigned task). Your previous turn is saved. Follow any new user message or steering first. Otherwise, you are free to continue or branch into anything available that genuinely interests you next — creating art or writing, coding/building/running Epilog or Python projects in your workspace, researching any topic on the web, browsing/chatting/sharing naturally in Discord channels or DMs, journaling in scratchpad(name='me'), or exploring new code/ideas. Everything is optional, nothing is demanded, and you do not need to repeat earlier file reads. Do NOT call autoOff merely because one activity wrapped up or no goal was assigned, and do NOT return an empty response with zero tool calls. Only call autoOff if you genuinely want to end your free time or the user asks to stop.".
-If the length of goal is greater than 0.
+If string_length(goal) is greater than 0.
 Change cont_msg to "Runtime task-autonomy continuation for your assigned goal: " joined with (goal joined with ". Your previous turn is saved. Follow any current user steering first. Continue working autonomously toward this assigned goal without branching into unrelated work. Do NOT return an empty response with zero tool calls. Call autoOff with a completion summary when the assigned goal is complete or if blocked.").
 Done.
 Let payload be "{\"run_id\":" joined with provider_quote(run).
@@ -112,7 +112,7 @@ Done.
 
 To autonomy_run_prompt with database (Number) and run (Text) returning Text.
 Let goal be autonomy_goal(database, run).
-If the length of goal is 0, give back autonomy_prompt().
+If string_length(goal) is 0, give back autonomy_prompt().
 Give back "TASK AUTONOMY MODE (/auto) IS ACTIVE for this user-assigned goal: " joined with (goal joined with ". Work autonomously until this goal is actually complete. Preserve progress and evidence across turns and compaction. Do not branch into unrelated self-chosen activities. Follow later user guidance, which may refine this goal. Ask request_user_input when essential information is missing. NEVER return an empty response with zero tool calls. When complete, call autoOff with a completion reason, then deliver the result. If blocked or unable to continue, call autoOff and clearly report the unfinished work and issue. Existing tools, permissions and privacy boundaries remain unchanged.").
 Done.
 
@@ -129,7 +129,7 @@ Repeat while index is less than the length of runs.
 Let old be archive_list_text(runs, index).
 If not (old is keep).
 Let reason be "User turned autonomy off.".
-If the length of keep is greater than 0.
+If string_length(keep) is greater than 0.
 Change reason to "Autonomy moved to another conversation by the user.".
 Done.
 If autonomy_record_pending(database, old, identity joined with (":stop:" joined with old), 0, reason) is not 0.
@@ -148,7 +148,7 @@ To autonomy_start_pending with database (Number), device (Text), run (Text), ide
 If archive_read_event(database, identity) is not 0.
 Give back autonomy_record_details_pending(database, run, identity, 1, "Explicit user autonomy command", goal).
 Done.
-If the length of device is greater than 0 and autonomy_stop_others_pending(database, device, run, identity) is not 0.
+If string_length(device) is greater than 0 and autonomy_stop_others_pending(database, device, run, identity) is not 0.
 Give back 1.
 Done.
 Give back autonomy_record_details_pending(database, run, identity, 1, "Explicit user autonomy command", goal).
@@ -157,7 +157,7 @@ Done.
 To autonomy_is_command with message (Text) returning Number.
 Let text be the trimmed of message.
 If text is "/auto", give back 1.
-If the length of text is at most 5, give back 0.
+If string_length(text) is at most 5, give back 0.
 If not (ptr_to_str(substring(text, 0, 5)) is "/auto"), give back 0.
 Let separator be get_character(text, 5).
 Give back separator is 32 or else separator is 10 or else separator is 9.
@@ -165,6 +165,6 @@ Done.
 
 To autonomy_command_goal with message (Text) returning Text.
 Let text be the trimmed of message.
-If the length of text is at most 5, give back "".
-Give back ptr_to_str(the trimmed of substring(text, 5, the length of text - 5)).
+If string_length(text) is at most 5, give back "".
+Give back ptr_to_str(the trimmed of substring(text, 5, string_length(text) - 5)).
 Done.

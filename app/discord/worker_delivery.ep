@@ -16,7 +16,7 @@ To discord_worker_deliver with library (Text), token (Text), journal (Number), i
 Give back discord_worker_deliver_pooled(library, token, journal, identity, bot, admins, directory_path, stop_file, 0, 0).
 Done.
 
-To discord_worker_deliver_pooled with library (Text), token (Text), journal (Number), identity (Text), bot (Text), admins (List), directory_path (Text), stop_file (Text), pooled_connection (Number), and known_secrets (List) returning Text.
+To discord_worker_deliver_pooled with library (Text), token (Text), journal (Number), identity (Text), bot (Text), admins (List), directory_path (Text), stop_file (Text), pooled_connection (Number), and known_secrets (Any) returning Text.
 If string_index_of(identity, "tool-post:") is 0.
 Give back "separate-tool-controller".
 Done.
@@ -81,10 +81,10 @@ To discord_worker_deliver_connected with library (Text), token (Text), journal (
 Give back discord_worker_deliver_connected_known(library, token, journal, identity, bot, guild_id, room, user, admins, directory_path, stop_file, inbox, source, cursor, message, connection, 0).
 Done.
 
-To discord_worker_deliver_connected_known with library (Text), token (Text), journal (Number), identity (Text), bot (Text), guild_id (Text), room (Text), user (Text), admins (List), directory_path (Text), stop_file (Text), inbox (Text), source (List), cursor (Number), message (Text), connection (Number), and known_secrets (List) returning Text.
+To discord_worker_deliver_connected_known with library (Text), token (Text), journal (Number), identity (Text), bot (Text), guild_id (Text), room (Text), user (Text), admins (List), directory_path (Text), stop_file (Text), inbox (Text), source (List), cursor (Number), message (Text), connection (Number), and known_secrets (Any) returning Text.
 Let snapshot be an empty list.
 If connection is not 0.
-Let added be append_list(snapshot, ["discord-pass-transport", connection]).
+Let added be append_list(snapshot, [echo_any("discord-pass-transport"), echo_any(connection)]).
 Done.
 Let access be discord_access_check_snapshot(library, token, journal, directory_path, bot, guild_id, room, user, admins, -1, an empty list, snapshot).
 If not (archive_list_text(access, 0) is "allowed").

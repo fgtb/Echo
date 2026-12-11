@@ -25,7 +25,7 @@ Let listener be local_socket_listen(0).
 If listener is 0, give back 1.
 Let delta be "{\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"create-file\",\"function\":{\"name\":\"workspace_create_text\",\"arguments\":\"{\\\"path\\\":\\\"source.ep\\\",\\\"text\\\":\\\"display \\\\\\\"Hello\\\\\\\"\\\"}\"}}]},\"finish_reason\":\"tool_calls\"}]}".
 Let completed be channel.
-Spawn generation_fixture(listener, delta, completed).
+Spawn generation_fixture(echo_list_copy(listener), delta, completed).
 Let messages be agent_run_messages(database, run).
 Let body be "{\"model\":\"fixture\",\"stream\":true,\"messages\":" joined with (messages joined with (",\"tools\":" joined with (session_tool_schemas() joined with "}"))).
 Let generated be agent_generate_local(database, run, "first-request", body, the item 2 of listener, "/v1/chat/completions", -1, 65536, "0").

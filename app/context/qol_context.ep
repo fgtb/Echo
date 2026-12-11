@@ -9,7 +9,7 @@ Use "../security/terms_state".
 Use "../tools/embodiment_tools".
 
 To qol_utf8_prefix with text (Text) and limit (Number) returning Text.
-If limit is at most 0 or the length of text is at most limit, give back text.
+If limit is at most 0 or string_length(text) is at most limit, give back text.
 Let count be limit.
 Repeat while count is greater than 0 and provider_valid_utf8(substring(text, 0, count)) is 0.
 Decrease count by 1.
@@ -28,7 +28,7 @@ Let config be memory_semantic_config().
 Let query be provider_value(config, provider_member(config, 0, "query_prefix")) joined with memory_semantic_query_text(database, run).
 Let stats be history_collect_one(checkpoint_prepare(database, "SELECT json_array(json_array_length(?1),json_array_length(?2),MIN(json_extract(value,'$.source_recorded_utc')),MAX(json_extract(value,'$.source_recorded_utc'))) FROM json_each(?1);", [eligible, selected])).
 Let query_display be query.
-If the length of query_display is greater than 480.
+If string_length(query_display) is greater than 480.
 Change query_display to qol_utf8_prefix(query_display, 480) joined with " [display truncated; exact query is query_prefix + the objective text with its leading bound Discord bot address removed, when present]".
 Done.
 Let mode be "standing-record fallback; semantic query unavailable".
@@ -46,14 +46,14 @@ Change output to output joined with ("\nWindow: all currently authorized history
 Change output to output joined with (" (recorded " joined with (archive_list_text(objective, 4) joined with "); no lower date filter. Eligible claim counts [considered, selected, earliest-source-UTC, latest-source-UTC]: ")).
 Let tail_records_cap be provider_value(config, provider_member(config, 0, "recall_tail_max_records")).
 Let tail_characters_cap be provider_value(config, provider_member(config, 0, "recall_tail_max_characters")).
-If the length of tail_records_cap is greater than 0 or the length of tail_characters_cap is greater than 0.
+If string_length(tail_records_cap) is greater than 0 or string_length(tail_characters_cap) is greater than 0.
 Let tail_speaker be "".
 Let speaker_row be history_collect_one(checkpoint_prepare(database, "SELECT principal FROM echo_run_authority WHERE run=?1 LIMIT 1;", [run])).
 If archive_list_text(speaker_row, 0) is "found".
 Change tail_speaker to archive_list_text(speaker_row, 1).
 Done.
-If the length of tail_records_cap is 0, change tail_records_cap to "0".
-If the length of tail_characters_cap is 0, change tail_characters_cap to "0".
+If string_length(tail_records_cap) is 0, change tail_records_cap to "0".
+If string_length(tail_characters_cap) is 0, change tail_characters_cap to "0".
 Let tail_parameters be an empty list.
 Let added be append_list(tail_parameters, selected).
 Change added to append_list(tail_parameters, tail_speaker).
@@ -89,7 +89,7 @@ If not (archive_list_text(row, 0) is "found") or archive_list_text(row, 6) is "1
 Give back "ECHO WORKING STATE: no active me note; use scratchpad name=me. No private note from another audience is substituted.".
 Done.
 Let text be archive_list_text(row, 2).
-If http_decimal(archive_list_text(row, 5)) is greater than 4000 or the length of text is greater than 64000 or not qol_note_headings(text).
+If http_decimal(archive_list_text(row, 5)) is greater than 4000 or string_length(text) is greater than 64000 or not qol_note_headings(text).
 Give back "ECHO WORKING STATE warning: this revision is oversized or malformed; original retained in scratchpad history. Read and revise name=me.".
 Done.
 Let expiry be archive_list_text(row, 4).
@@ -98,7 +98,7 @@ If archive_list_text(stale, 1) is "1".
 Let begin be string_index_of(text, "OPEN QUESTIONS").
 Let finish be string_index_of(text, "FOR THIS CONVERSATION").
 If begin is at least 0 and finish is greater than begin.
-Change text to substring(text, 0, begin) joined with ("OPEN QUESTIONS\n[Expired open threads are archived in the original revision; renew explicitly to resume them.]\n" joined with substring(text, finish, the length of text - finish)).
+Change text to substring(text, 0, begin) joined with ("OPEN QUESTIONS\n[Expired open threads are archived in the original revision; renew explicitly to resume them.]\n" joined with substring(text, finish, string_length(text) - finish)).
 Done.
 Done.
 Let output be qol_note_header() joined with text.
@@ -113,7 +113,7 @@ Done.
 # pointers while preserving strict private/public/DM/external boundaries.
 To qol_excerpt with raw (Text) and limit (Number) returning Text.
 Let clean be the trimmed of raw.
-If the length of clean is at most limit, give back clean.
+If string_length(clean) is at most limit, give back clean.
 Give back qol_utf8_prefix(clean, limit) joined with "...".
 Done.
 
@@ -122,16 +122,16 @@ To qol_collect_recent_sessions with database (Number), run (Text), current_sessi
 Let result be an empty list.
 Let added be append_list(result, "none").
 Change added to append_list(result, "0").
-If the length of current_session is greater than 0 and not (external_scope_session_status(database, current_session) is "local").
+If string_length(current_session) is greater than 0 and not (external_scope_session_status(database, current_session) is "local").
 Give back ["external", "0"].
 Done.
 Let priv_principal be memory_archive_principal(database, run).
 Let grp_scope be group_memory_scope(database, run).
-If the length of priv_principal is 0 and the length of grp_scope is 0.
+If string_length(priv_principal) is 0 and string_length(grp_scope) is 0.
 Give back result.
 Done.
 Let scope_param be priv_principal.
-If the length of scope_param is 0, change scope_param to run.
+If string_length(scope_param) is 0, change scope_param to run.
 Let cand_sql be continuity_scope_query(database, run, "SELECT s.session,COALESCE((SELECT MAX(e.sequence) FROM echo_events e WHERE e.session=s.session AND e.kind IN ('user','assistant_final')),0) AS last_seq FROM echo_sessions s JOIN echo_session_principals p ON p.session=s.session WHERE p.principal IN (__MEMORY_SCOPE__) AND s.session<>?2 AND EXISTS(SELECT 1 FROM echo_events e WHERE e.session=s.session AND e.kind IN ('user','assistant_final')) ORDER BY last_seq DESC,s.rowid DESC LIMIT 40;").
 Let stmt be checkpoint_prepare(database, cand_sql, [scope_param, current_session]).
 If stmt is 0, give back result.
@@ -145,7 +145,7 @@ Let closed be ep_sqlite3_finalize(stmt).
 Let verified be an empty list.
 Let wm_builder be create_builder().
 Let has_more be "0".
-Let is_group be the length of priv_principal is 0.
+Let is_group be string_length(priv_principal) is 0.
 Let i be 0.
 Repeat while i is less than the length of cand_sessions.
 Let cs be archive_list_text(cand_sessions, i).
@@ -172,7 +172,7 @@ Done.
 Done.
 Let wm_raw be ptr_to_str(builder_to_string(wm_builder)).
 Let wm be "none".
-If the length of wm_raw is greater than 0.
+If string_length(wm_raw) is greater than 0.
 Change wm to ep_sha256(wm_raw).
 Done.
 Let out be an empty list.
@@ -191,7 +191,7 @@ Let wm be archive_list_text(collected, 0).
 Let has_more be archive_list_text(collected, 1).
 Let total_verified be the length of collected - 2.
 Let wm_short be wm.
-If the length of wm_short is greater than 12.
+If string_length(wm_short) is greater than 12.
 Change wm_short to substring(wm_short, 0, 12).
 Done.
 Let b be create_builder().
@@ -230,12 +230,12 @@ Let g_ch be archive_list_text(grp_row, 3).
 If string_index_of(g_srv, "dm:") is 0.
 Change room_label to "DM".
 Done.
-If not (string_index_of(g_srv, "dm:") is 0) and g_plat is "discord" and the length of g_ch is greater than 0.
+If not (string_index_of(g_srv, "dm:") is 0) and g_plat is "discord" and string_length(g_ch) is greater than 0.
 Change room_label to "Discord channel " joined with g_ch.
 Done.
 Done.
 Done.
-If the length of room_label is 0, change room_label to "Session".
+If string_length(room_label) is 0, change room_label to "Session".
 Let labels_row be history_collect_one(checkpoint_prepare(database, "SELECT COALESCE(group_concat(label,', '),'') FROM (SELECT DISTINCT CASE WHEN COALESCE(json_extract(payload,'$.display_name'),'')<>'' AND COALESCE(json_extract(payload,'$.username'),'')<>'' AND json_extract(payload,'$.display_name')<>json_extract(payload,'$.username') THEN json_extract(payload,'$.display_name')||' (@'||json_extract(payload,'$.username')||')' WHEN COALESCE(json_extract(payload,'$.username'),'')<>'' THEN '@'||json_extract(payload,'$.username') WHEN COALESCE(json_extract(payload,'$.display_name'),'')<>'' THEN json_extract(payload,'$.display_name') ELSE '' END AS label FROM (SELECT payload FROM echo_events WHERE session=?1 AND kind='discord_sender' AND json_valid(payload) ORDER BY sequence DESC LIMIT 12)) WHERE label<>'';", [sess])).
 Let speaker_labels be "".
 If archive_list_text(labels_row, 0) is "found".
@@ -249,13 +249,13 @@ Change principals to archive_list_text(p_row, 1).
 Done.
 Done.
 Let speakers be speaker_labels.
-If the length of speakers is greater than 0 and the length of principals is greater than 0.
+If string_length(speakers) is greater than 0 and string_length(principals) is greater than 0.
 Change speakers to speakers joined with (" [" joined with (principals joined with "]")).
 Done.
-If the length of speakers is 0 and the length of principals is greater than 0.
+If string_length(speakers) is 0 and string_length(principals) is greater than 0.
 Change speakers to principals.
 Done.
-If the length of speakers is 0, change speakers to "unknown".
+If string_length(speakers) is 0, change speakers to "unknown".
 Let u_row be history_collect_one(checkpoint_prepare(database, "SELECT replace(replace(replace(substr(payload,1,240),char(13),' '),char(10),' '),char(9),' ') FROM echo_events WHERE session=?1 AND kind='user' ORDER BY sequence DESC LIMIT 1;", [sess])).
 Let last_user be "".
 If archive_list_text(u_row, 0) is "found".
@@ -291,15 +291,15 @@ Change a0 to builder_append(b, ", tail=6) [tail_after=").
 Change a0 to builder_append(b, tail_after).
 Change a0 to builder_append(b, "] | latest_event: ").
 Change a0 to builder_append(b, latest_ev).
-If the length of last_user is greater than 0.
+If string_length(last_user) is greater than 0.
 Change a0 to builder_append(b, "\n   last_user: ").
 Change a0 to builder_append(b, provider_quote(last_user)).
 Done.
-If the length of last_echo is greater than 0.
+If string_length(last_echo) is greater than 0.
 Change a0 to builder_append(b, "\n   last_echo: ").
 Change a0 to builder_append(b, provider_quote(last_echo)).
 Done.
-If the length of recent_tools is greater than 0.
+If string_length(recent_tools) is greater than 0.
 Change a0 to builder_append(b, "\n   recent_tools: ").
 Change a0 to builder_append(b, recent_tools).
 Done.
@@ -309,7 +309,7 @@ Change a0 to builder_append(b, "\nAdditional older authorized sessions exist; us
 Done.
 Done.
 Let output be ptr_to_str(builder_to_string(b)).
-If the length of private_bridge_identity(database, run) is greater than 0.
+If string_length(private_bridge_identity(database, run)) is greater than 0.
 Let linked be private_bridge_read(database, run, "memory_sessions", "{\"archive\":\"linked\",\"after\":0,\"limit\":6}").
 Change output to output joined with ("\nExplicitly linked private archive, bounded index (continue with its next arguments): " joined with linked).
 Done.
@@ -331,7 +331,7 @@ To qol_notice_text returning Text.
 If not qol_enabled("change_notices"), give back "".
 Let config be qol_config().
 Let path be provider_value(config, provider_member(config, 0, "notices_file")).
-If the length of path is 0 or not file_exists(path).
+If string_length(path) is 0 or not file_exists(path).
 Give back "Change notices unavailable; absence of notices is not proof that nothing changed.".
 Done.
 Give back ptr_to_str(read_file(path)).
@@ -365,11 +365,11 @@ Done.
 To qol_prepare_snapshot with database (Number), session (Text), run (Text), tools_digest (Text), and access_snapshot (List) returning Number.
 Let config_path be ptr_to_str(get_env("ECHO_QOL_CONFIG")).
 Let config_text be "".
-If the length of config_path is greater than 0 and file_exists(config_path).
+If string_length(config_path) is greater than 0 and file_exists(config_path).
 Change config_text to ptr_to_str(read_file(config_path)).
 Done.
 Let cfg be provider_json_tokens("{}").
-If the length of config_text is greater than 0.
+If string_length(config_text) is greater than 0.
 Change cfg to provider_json_tokens(config_text).
 Done.
 Let me_enabled be qol_enabled("me_file").
@@ -382,7 +382,7 @@ If not (me_enabled or else recall_enabled or else notices_enabled or else audit_
 Give back 0.
 Done.
 Let scope be scratchpad_scope(database, run).
-If the length of scope is 0, give back 0.
+If string_length(scope) is 0, give back 0.
 Let note be qol_note_row(database, scope).
 If me_enabled and archive_list_text(note, 0) is "end".
 Let seed be "{\"operation\":\"write\",\"name\":\"me\",\"text\":" joined with (provider_quote(qol_default_me()) joined with "}").
@@ -402,7 +402,7 @@ Done.
 Let raw_notices be "".
 If notices_enabled.
 Let notices_path be provider_value(cfg, provider_member(cfg, 0, "notices_file")).
-If the length of notices_path is 0 or not file_exists(notices_path).
+If string_length(notices_path) is 0 or not file_exists(notices_path).
 Change raw_notices to "Change notices unavailable; absence of notices is not proof that nothing changed.".
 Otherwise, change raw_notices to ptr_to_str(read_file(notices_path)).
 Done.
@@ -429,7 +429,7 @@ Let emb_wm be "none".
 If embodiment_available() is 1 and external_scope_session_status(database, session) is "local".
 Let emb_is_admin be run_authority_allows(database, run, "admin").
 Change emb_brief to embodiment_global_brief(emb_is_admin).
-If the length of emb_brief is greater than 0, change emb_wm to ep_sha256(emb_brief).
+If string_length(emb_brief) is greater than 0, change emb_wm to ep_sha256(emb_brief).
 Done.
 Let stable_raw be access_revision joined with (runtime joined with (scope joined with (archive_list_text(note, 1) joined with (raw_notices joined with (effective_config_text joined with (archive_list_text(expired, 1) joined with (":" joined with (cross_wm joined with (":" joined with emb_wm))))))))).
 Let stable_binding be ep_sha256(stable_raw).
@@ -454,7 +454,7 @@ Let identity be run joined with (":qol:" joined with ep_sha256(binding)).
 Let exists be history_collect_one(checkpoint_prepare(database, "SELECT event FROM echo_events WHERE event=?1;", [identity])).
 If archive_list_text(exists, 0) is "found", give back 0.
 Let working be qol_working_state(database, scope).
-If the length of working is greater than 0.
+If string_length(working) is greater than 0.
 Let counted be qol_token_count(working).
 If counted is less than 0 or counted is greater than 4200.
 Change working to "ECHO WORKING STATE warning: token validation unavailable or note oversized. Original revision retained; context assembly continues.".
@@ -475,10 +475,10 @@ Done.
 Let notices be qol_wake_notices(database, session, scope, raw_notices).
 Let essential be working joined with ("\n" joined with (manifest joined with ("\n" joined with (notices joined with ("\n" joined with observed))))).
 Let claim_audit be audit_notice(database, session).
-If the length of claim_audit is greater than 0.
+If string_length(claim_audit) is greater than 0.
 Change essential to essential joined with ("\n" joined with claim_audit).
 Done.
-If the length of emb_brief is greater than 0.
+If string_length(emb_brief) is greater than 0.
 Change essential to essential joined with ("\n" joined with emb_brief).
 Done.
 Let text be essential joined with ("\n" joined with index).
@@ -498,7 +498,7 @@ Change notices_delivered to 0.
 Done.
 Done.
 Let budget_note be recall_budget_advise(working, manifest, notices, observed, index, tokens, 6000).
-If the length of budget_note is greater than 0.
+If string_length(budget_note) is greater than 0.
 Let budget_text be text joined with ("\n" joined with budget_note).
 Let budget_tokens be qol_token_count(budget_text joined with qol_disclaimer()).
 If budget_tokens is at least 0 and budget_tokens is at most 6000.
@@ -528,7 +528,7 @@ Done.
 
 To qol_context_revision with database (Number), run (Text), and revision (Text) returning Text.
 Let scope be scratchpad_scope(database, run).
-If the length of scope is 0, give back "".
+If string_length(scope) is 0, give back "".
 Let owner be agent_run_read(database, run).
 Let sess be archive_list_text(owner, 0).
 Let row be history_collect_one(checkpoint_prepare(database, "SELECT json_extract(payload,'$.content'),json_extract(payload,'$.access_revision') FROM echo_events WHERE session=?3 AND kind='qol_context_snapshot' AND json_extract(payload,'$.run_id')=?1 AND json_extract(payload,'$.scope')=?2 ORDER BY sequence DESC LIMIT 1;", [run, scope, sess])).
@@ -559,7 +559,7 @@ If source_run is current_run.
 Give back qol_context_revision(database, current_run, revision).
 Done.
 Let scope be scratchpad_scope(database, current_run).
-If the length of scope is 0 or the length of revision is 0, give back "".
+If string_length(scope) is 0 or string_length(revision) is 0, give back "".
 Let owner be agent_run_read(database, current_run).
 Let parameters be an empty list.
 Let added be append_list(parameters, archive_list_text(owner, 0)).

@@ -29,7 +29,7 @@ If not (archive_list_text(submitted, 0) is "accepted"), give back 12.
 Let listener be local_socket_listen(0).
 Let delta be "{\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"voice-call\",\"function\":{\"name\":\"discord_voice\",\"arguments\":\"{}\"}},{\"index\":1,\"id\":\"play-call\",\"function\":{\"name\":\"discord_voice\",\"arguments\":\"{\\\"operation\\\": \\\"play\\\", \\\"intent\\\": \\\"voice-intent\\\", \\\"attachment\\\": \\\"speech\\\"}\"}}]},\"finish_reason\":\"tool_calls\"}]}".
 Let completed be channel.
-Spawn generation_fixture(listener, delta, completed).
+Spawn generation_fixture(echo_list_copy(listener), delta, completed).
 Let generated be agent_generate_local(database, "discord-message:100", "voice-request", "{\"model\":\"fixture\",\"stream\":true,\"messages\":[]}", the item 2 of listener, "/v1/chat/completions", -1, 65536, "0").
 Let served be receive from completed.
 Let closed be local_socket_close(listener).

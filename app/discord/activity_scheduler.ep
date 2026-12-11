@@ -49,7 +49,7 @@ Let source be history_collect_one(checkpoint_prepare(journal, "SELECT json_extra
 If not (archive_list_text(source, 0) is "found"), give back 1.
 Let due be discord_scope_retry_due(journal, archive_list_text(source, 1), archive_list_text(source, 2), 1, now).
 If due is less than 0, give back 1.
-If the length of archive_list_text(source, 3) is greater than 0.
+If string_length(archive_list_text(source, 3)) is greater than 0.
 Let thread_due be discord_scope_retry_due(journal, archive_list_text(source, 3), archive_list_text(source, 2), 1, now).
 If thread_due is less than 0, give back 1.
 If thread_due is greater than due, change due to thread_due.
@@ -69,7 +69,7 @@ To discord_activity_scheduler_tick with library (Text), token (Text), journal (N
 Give back discord_activity_scheduler_tick_pooled(library, token, journal, database, bot, admins, directory_path, stop_file, 0, 0).
 Done.
 
-To discord_activity_scheduler_tick_pooled with library (Text), token (Text), journal (Number), database (Number), bot (Text), admins (List), directory_path (Text), stop_file (Text), pooled_connection (Number), and known_secrets (List) returning Text.
+To discord_activity_scheduler_tick_pooled with library (Text), token (Text), journal (Number), database (Number), bot (Text), admins (List), directory_path (Text), stop_file (Text), pooled_connection (Number), and known_secrets (Any) returning Text.
 If file_exists(stop_file), give back "stopped".
 If discord_activity_discover(journal) is not 0, give back "discovery-failed".
 Let target be discord_activity_due(journal, ep_time_now_ms()).

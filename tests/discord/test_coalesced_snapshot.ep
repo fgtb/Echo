@@ -24,7 +24,7 @@ Done.
 Let ticket be history_collect_one(archive_prepare(database, "SELECT CAST(generation AS TEXT) FROM echo_snapshot_requests WHERE singleton=1;")).
 Let library be ep_dlopen(get_argument(2) joined with "/disk-full.dylib").
 If library is 0, give back 5.
-Let deferred be archive_snapshot_coalesced_locked(database, get_argument(2), archive_list_text(ticket, 1), library).
+Let deferred be archive_snapshot_coalesced_locked(database, get_argument(2), archive_list_text(ticket, 1), library, 0).
 Let closed be ep_dlclose(library).
 Change closed to sql_close(database).
 Give back deferred.
@@ -35,7 +35,7 @@ Give back 3.
 Done.
 Done.
 If get_argument(3) is "seed", give back sql_close(database).
-Let result be archive_snapshot_coalesced(database, get_argument(2)).
+Let result be archive_snapshot_coalesced(database, get_argument(2), 0).
 Let closed be sql_close(database).
 Give back result.
 Done.

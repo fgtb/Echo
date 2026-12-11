@@ -13,7 +13,7 @@ Done.
 Let listener be local_socket_listen(0).
 If listener is 0, give back 1.
 Let completed be channel.
-Spawn runner_fixture(listener, "objective", completed).
+Spawn runner_fixture(echo_list_copy(listener), "objective", completed).
 Let status be agent_loop(database, "run", "fixture", the item 2 of listener, 20, -1, 65536).
 Let fixture_result be receive from completed.
 If not (status is "completed") or fixture_result is not 0.

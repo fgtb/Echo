@@ -131,7 +131,7 @@ Done.
 Let arguments be speech_request_arguments(profile, "auto").
 If arguments is 0, give back "recording-transcription-profile-invalid".
 Let guardian be ptr_to_str(get_env("ECHO_MEDIA_GUARDIAN")).
-If the length of guardian is 0 or get_character(guardian, 0) is not 47 or not file_exists(guardian).
+If string_length(guardian) is 0 or get_character(guardian, 0) is not 47 or not file_exists(guardian).
 Give back "recording-transcription-guardian-unavailable".
 Done.
 Let audio be history_collect_one(checkpoint_prepare(journal, "SELECT wav_path,wav_digest,wav_bytes,manifest,manifest_digest,actor,voice_session FROM discord_voice_recording_artifacts WHERE identity=?1;", [artifact])).
@@ -186,7 +186,7 @@ Let stop be socket_cancellation_create(system).
 Let cancel be socket_cancellation_create(system).
 If stop is not 0 and cancel is not 0.
 Let completed be channel.
-Spawn discord_recording_transcription_monitor(config, artifact, archive_list_text(proof, 2), the first item of stop, the item 1 of cancel, completed).
+Spawn discord_recording_transcription_monitor(echo_list_copy(config), artifact, archive_list_text(proof, 2), the first item of stop, the item 1 of cancel, completed).
 Change status to "recording-transcription-store-failed".
 If archive_append(database, session, attempt joined with ":profile", "recording_transcription_profile", profile, "unix-ms:" joined with int_to_string(ep_time_now_ms())) is 0.
 Let tokens be provider_json_tokens(profile).

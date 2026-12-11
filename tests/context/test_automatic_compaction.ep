@@ -17,7 +17,7 @@ If get_argument(2) is "repair", change mode to -3.
 If get_argument(2) is "fragments", change mode to -8.
 If get_argument(2) is "recover", change mode to -4.
 Done.
-Spawn compaction_fixture(listener, mode, completed).
+Spawn compaction_fixture(echo_list_copy(listener), mode, completed).
 Let status be agent_loop(database, "run", "fixture", the item 2 of listener, 20, -1, 4096).
 Say "Agent status: " joined with status.
 If not (status is "completed" or else mode is -4 and also status is "invalid-review").
@@ -50,7 +50,7 @@ Done.
 Let recovered be channel.
 Let saved_copy be ptr_to_str(the item 1 of saved) joined with "".
 Let endpoint_copy be endpoint joined with "".
-Spawn compaction_recovery_fixture(listener, saved_copy, endpoint_copy, 0, recovered).
+Spawn compaction_recovery_fixture(echo_list_copy(listener), saved_copy, endpoint_copy, 0, recovered).
 Change status to agent_loop(database, "run", "fixture", the item 2 of listener, 20, -1, 4096).
 Change fixture_result to receive from recovered.
 Let receipt_count be history_collect_one(archive_prepare(database, "SELECT COUNT(*) FROM echo_events WHERE kind='recap_candidate';")).

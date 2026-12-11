@@ -85,7 +85,7 @@ Change body to body joined with provider_quote(int_to_string(the item 3 of trans
 Change body to body joined with provider_quote(int_to_string(the item 4 of policy)).
 Change body to body joined with provider_quote(int_to_string(the item 5 of policy)).
 Change body to body joined with provider_quote(archive_list_text(policy, 6)).
-For each consent in the item 7 of policy.
+For each consent in echo_list(the item 7 of policy).
 Change body to body joined with provider_quote(archive_list_text(consent, 0)).
 Change body to body joined with provider_quote(archive_list_text(consent, 1)).
 Change body to body joined with provider_quote(archive_list_text(consent, 2)).

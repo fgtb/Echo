@@ -26,7 +26,7 @@ If not (archive_list_text(submitted, 0) is "accepted"), give back 12.
 Let listener be local_socket_listen(0).
 Let delta be "{\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"voice-call\",\"function\":{\"name\":\"discord_voice\",\"arguments\":\"{}\"}}]},\"finish_reason\":\"tool_calls\"}]}".
 Let completed be channel.
-Spawn generation_fixture(listener, delta, completed).
+Spawn generation_fixture(echo_list_copy(listener), delta, completed).
 Let generated be agent_generate_local(database, "discord-message:100", "voice-request", "{\"model\":\"fixture\",\"stream\":true,\"messages\":[]}", the item 2 of listener, "/v1/chat/completions", -1, 65536, "0").
 Let served be receive from completed.
 Let closed be local_socket_close(listener).
@@ -61,7 +61,7 @@ Change added to append_list(observer_config, 1).
 Let requests be channel.
 Let replies be channel.
 Let finished be channel.
-Spawn discord_voice_permission_observer(observer_config, requests, replies, finished).
+Spawn discord_voice_permission_observer(echo_list_copy(observer_config), requests, replies, finished).
 Let mode be 0.
 Repeat while mode is less than 3.
 Let configured be ep_dlcall2(ep_dlsym(fixture, "fixture_configure"), mode, str_to_ptr(get_argument(2))).
@@ -70,7 +70,7 @@ Let reply be receive from replies.
 If the first item of reply is not mode + 1, give back 36.
 Let proof be the item 1 of reply.
 If mode is 0.
-If not (archive_list_text(proof, 0) is "allowed") or the item 3 of proof is not 1 or the length of archive_list_text(proof, 4) is not 64.
+If not (archive_list_text(proof, 0) is "allowed") or the item 3 of proof is not 1 or string_length(archive_list_text(proof, 4)) is not 64.
 Say archive_list_text(proof, 0).
 Give back 28.
 Done.

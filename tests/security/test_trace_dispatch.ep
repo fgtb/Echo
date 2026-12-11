@@ -3,7 +3,7 @@ Use "../../app/agent/run_messages".
 Use "../fixtures/generation_fixture".
 
 To trace_dispatch_call with database (Number), run (Text), request (Text), call_id (Text), name (Text), and arguments (Text) returning Number.
-If the length of task_checklist_read(database, run) is 0.
+If string_length(task_checklist_read(database, run)) is 0.
 Let checklist be task_checklist_save(database, run, "fixture-task", "{\"items\":[{\"id\":\"continuity\",\"requirement\":\"Verify continuity tools\",\"status\":\"pending\",\"evidence\":\"\"}]}").
 If (checklist contains "saved") is 0, give back 25.
 Done.
@@ -13,7 +13,7 @@ Let delta be "{\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"Fixt
 Change delta to delta joined with (",\"function\":{\"name\":" joined with provider_quote(name)).
 Change delta to delta joined with (",\"arguments\":" joined with (provider_quote(arguments) joined with "}}]},\"finish_reason\":\"tool_calls\"}]}")).
 Let completed be channel.
-Spawn generation_fixture(listener, delta, completed).
+Spawn generation_fixture(echo_list_copy(listener), delta, completed).
 Let body be session_request_body_owned(database, run, "fixture", agent_run_messages(database, run)).
 If (body contains "trace_search") is 0 or provider_json_tokens(body) is 0.
 Give back 2.

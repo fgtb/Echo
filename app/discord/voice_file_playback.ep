@@ -9,7 +9,7 @@ If reader is 0 or the length of reader is not 6 or the item 5 of reader is not 0
 Give back 0.
 Done.
 Let state be an empty list.
-Change state to [reader, playback, 0, 0, 0, -1, 0].
+Change state to [echo_any(reader), echo_any(playback), echo_any(0), echo_any(0), echo_any(0), echo_any(-1), echo_any(0)].
 Give back state.
 Done.
 

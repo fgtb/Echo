@@ -1,5 +1,7 @@
 Use "voice_intents".
 
+external define ep_uuid_v4
+
 # Separate leave attempts preserve the original join claim and its uncertainty.
 To discord_voice_leave_schema with journal (Number) returning Number.
 If discord_voice_intent_schema(journal) is not 0, give back 1.
@@ -45,7 +47,7 @@ Give back result.
 Done.
 
 To discord_voice_leave_written with journal (Number), identity (Text), claim (Text), and complete (Number) returning Text.
-If the length of claim is 0 or complete is not 0 and complete is not 1.
+If string_length(claim) is 0 or complete is not 0 and complete is not 1.
 Give back "invalid-voice-leave-result".
 Done.
 Let disposition be "uncertain".

@@ -34,7 +34,7 @@ Send history_status("voice-audio-codec-unavailable") to completed.
 Give back 1.
 Done.
 Let result be an empty list.
-Change result to ["voice-audio-loaded", reader, codec].
+Change result to [echo_any("voice-audio-loaded"), echo_any(reader), echo_any(codec)].
 Send result to completed.
 Give back 0.
 Done.

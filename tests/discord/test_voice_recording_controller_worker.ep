@@ -24,7 +24,7 @@ Let listener be local_socket_listen(0).
 Let arguments be "{\"operation\":" joined with (provider_quote(operation) joined with ",\"intent\":\"voice-intent\"}").
 Let delta be "{\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"voice-call\",\"function\":{\"name\":\"discord_voice\",\"arguments\":" joined with (provider_quote(arguments) joined with "}}]},\"finish_reason\":\"tool_calls\"}]}").
 Let completed be channel.
-Spawn generation_fixture(listener, delta, completed).
+Spawn generation_fixture(echo_list_copy(listener), delta, completed).
 Let generated be agent_generate_local(database, run, request, "{\"model\":\"fixture\",\"stream\":true,\"messages\":[]}", the item 2 of listener, "/v1/chat/completions", -1, 65536, "0").
 Let served be receive from completed.
 Let closed be local_socket_close(listener).
@@ -99,7 +99,7 @@ Let completed be channel.
 Send 1 to stop.
 Let owned_config be an empty list.
 For each value in config, change added to append_list(owned_config, value).
-Spawn discord_voice_recording_controller_worker(owned_config, stop, completed).
+Spawn discord_voice_recording_controller_worker(echo_list_copy(owned_config), stop, completed).
 Let waits be an empty list.
 Change added to append_list(waits, completed).
 If select(waits, 10000) is less than 0, give back 41.

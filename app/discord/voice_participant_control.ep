@@ -32,7 +32,7 @@ Done.
 If status is "client-disconnect" and opcode is 13.
 If the length of values is not 1, give back "invalid-participant-control".
 Change result to "audio-identity-retired".
-For each value in the item 4 of participants.
+For each value in echo_list(the item 4 of participants).
 Let row be value.
 If archive_list_text(row, 0) is archive_list_text(values, 0) and the item 2 of row is not 0.
 Let changed be set_list(row, 2, 0).

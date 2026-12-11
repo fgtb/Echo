@@ -32,7 +32,7 @@ Let released be discord_voice_blob_release(authenticator).
 Give back 0.
 Done.
 Let state be an empty list.
-Change state to [media, user, authenticator].
+Change state to [echo_any(media), echo_any(user), echo_any(authenticator)].
 Give back state.
 Done.
 

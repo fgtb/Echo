@@ -67,7 +67,7 @@ Otherwise, give back migration_fail(journal, "recording-interaction-binding-deni
 Let session be archive_list_text(row, 3).
 If decision is "grant".
 Let current be 0.
-For each member in the item 4 of participants.
+For each member in echo_list(the item 4 of participants).
 If archive_list_text(member, 0) is actor and archive_list_text(member, 1) is session.
 Change current to 1.
 Done.
@@ -110,7 +110,7 @@ If not (archive_list_text(row, 0) is "found") or not (archive_list_text(row, 1) 
 Give back history_status("recording-not-active").
 Done.
 Let consents be an empty list.
-For each member in the item 4 of participants.
+For each member in echo_list(the item 4 of participants).
 Let user be archive_list_text(member, 0).
 Let latest be history_collect_one(checkpoint_prepare(journal, "SELECT decision,voice_session,receipt FROM discord_voice_recording_consents WHERE recording=?1 AND actor=?2 ORDER BY length(interaction) DESC,interaction DESC LIMIT 1;", [recording, user])).
 If archive_list_text(latest, 0) is "found" and archive_list_text(latest, 1) is "grant" and archive_list_text(latest, 2) is archive_list_text(member, 1) and not (user is archive_list_text(participants, 2)).

@@ -2,7 +2,7 @@ Use "../../app/discord/access".
 
 To read_fixture_add with snapshot (List), route (Text), bucket (Text), major (Text), and body (Text) returning Number.
 Let response be ["observed", body, ep_sha256(body)].
-Give back append_list(snapshot, [route, bucket, major, "0", response]).
+Give back append_list(snapshot, [echo_any(route), echo_any(bucket), echo_any(major), echo_any("0"), echo_any(response)]).
 Done.
 
 To read_fixture with channel_body (Text) and parent (Text) returning List.

@@ -40,7 +40,7 @@ Give back 0.
 Done.
 Let ratchet be ep_dlcall2(ep_dlsym(library, "daveSessionGetKeyRatchet"), the item 1 of session, str_to_ptr(user)).
 Let snapshot be an empty list.
-Change snapshot to [library, ratchet, auth, session, user].
+Change snapshot to [echo_any(library), echo_any(ratchet), echo_any(auth), echo_any(session), echo_any(user)].
 If ratchet is 0 or discord_dave_failures(session) is not 0.
 Let closed be discord_voice_snapshot_close(snapshot).
 Give back 0.

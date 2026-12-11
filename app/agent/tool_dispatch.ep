@@ -227,7 +227,7 @@ Let pwait be ptr_to_str(ep_sqlite3_column_text(stmt, 3)) joined with "".
 If pname is name and pargs is arguments.
 Let failed be 0.
 If not feedback_success(pstatus), change failed to 1.
-If the length of pwait is greater than 0 and not (pwait is "0").
+If string_length(pwait) is greater than 0 and not (pwait is "0").
 Change failed to 1.
 Done.
 If failed is 1 and not (pstatus is "duplicate-read-skipped").
@@ -329,7 +329,7 @@ Otherwise if not (questions_pending(database, run) is "null").
 Change observation to "{\"status\":\"not-executed\",\"effects\":\"none\",\"cause\":\"awaiting-user-input\",\"recovery\":\"Reconsider this queued action after the user answers.\"}".
 Otherwise if task_checklist_state(database, run) is "complete".
 Change observation to "{\"status\":\"task-complete-return-result\",\"stage\":\"tool-dispatch\",\"effects\":\"none\",\"recovery\":\"All assigned checklist requirements are resolved. Return the final report to your requester now.\"}".
-Otherwise if the length of agent_duplicate_tool_guard(database, session, run, provider_value(tokens, name_field), provider_value(tokens, arguments_field)) is greater than 0.
+Otherwise if string_length(agent_duplicate_tool_guard(database, session, run, provider_value(tokens, name_field), provider_value(tokens, arguments_field))) is greater than 0.
 Change observation to agent_duplicate_tool_guard(database, session, run, provider_value(tokens, name_field), provider_value(tokens, arguments_field)).
 Otherwise if provider_value(tokens, name_field) is "protected_change_inspect" or provider_value(tokens, name_field) is "protected_change_review".
 Change observation to protected_tool_execute(database, run, call_id, provider_value(tokens, name_field)).
@@ -365,7 +365,7 @@ Otherwise if provider_value(tokens, name_field) is "tool_version_manage".
 Change observation to registered_manage_execute(database, run, call_id, provider_value(tokens, arguments_field)).
 Otherwise if provider_value(tokens, name_field) is "tool_load".
 Change observation to registered_tool_control(database, run, call_id, provider_value(tokens, arguments_field)).
-Otherwise if the length of tool_capability(provider_value(tokens, name_field)) is 0.
+Otherwise if string_length(tool_capability(provider_value(tokens, name_field))) is 0.
 Change observation to execution_tool_execute(database, run, call_id, cancellation).
 Otherwise if provider_value(tokens, name_field) is "tool_candidate_save".
 Change observation to candidate_save_execute(database, run, call_id, provider_value(tokens, arguments_field)).
@@ -464,7 +464,7 @@ Change observation to memory_correction_wrap(database, run, provider_value(obser
 Done.
 Done.
 Done.
-If the length of observation is 0 or provider_json_tokens(observation) is 0.
+If string_length(observation) is 0 or provider_json_tokens(observation) is 0.
 Let raw be provider_quote(observation).
 Change observation to "{\"status\":\"invalid-tool-result\",\"raw_result\":" joined with (raw joined with "}").
 Done.

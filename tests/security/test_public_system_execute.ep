@@ -14,7 +14,7 @@ Let listener be local_socket_listen(0).
 Let arguments be "{\"program\":\"/bin/cat\",\"arguments\":[" joined with (provider_quote(path) joined with "]}").
 Let delta be "{\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"read-host\",\"function\":{\"name\":\"host_execute\",\"arguments\":" joined with (provider_quote(arguments) joined with "}}]},\"finish_reason\":\"tool_calls\"}]}").
 Let completed be channel.
-Spawn generation_fixture(listener, delta, completed).
+Spawn generation_fixture(echo_list_copy(listener), delta, completed).
 Let generated be agent_generate_local(database, identity, identity joined with ":generation", session_request_body_owned(database, identity, "fixture", agent_run_messages(database, identity)), the item 2 of listener, "/v1/chat/completions", -1, 65536, "0").
 Let served be receive from completed.
 If generated is not 0 or served is not 0, give back 2.
@@ -43,7 +43,7 @@ Let result be history_collect_one(archive_prepare(database, "SELECT json_extract
 If not (archive_list_text(result, 1) is "complete") or not (archive_list_text(result, 2) is "0") or not (archive_list_text(result, 3) is "public-system").
 Give back 7.
 Done.
-If group_history_allows(database, "public-source") is not 1 or the length of session_messages_snapshot(database, "public-source", "public-source") is 0.
+If group_history_allows(database, "public-source") is not 1 or string_length(session_messages_snapshot(database, "public-source", "public-source")) is 0.
 Give back 8.
 Done.
 Let root be ptr_to_str(get_env("ECHO_PUBLIC_SOURCE_ROOT")).

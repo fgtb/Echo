@@ -1,3 +1,12 @@
+To echo_any with value (Any) returning Any, give back value.
+To echo_list with value (Any) returning List, give back value.
+To echo_list_copy with source (Any) returning List.
+If source is 0, give back an empty list.
+Let copy be an empty list.
+For each item in echo_list(source), let added be append_list(copy, item).
+Give back copy.
+Done.
+
 # Borrow text from a caller-retained list. This avoids allocating an unrooted
 # duplicate between evaluations of function arguments. The caller keeps the
 # containing list alive. Missing entries keep ptr_to_str's empty-string result.
@@ -11,15 +20,15 @@ Done.
 # Split into the caller's fresh, retained list. Both input strings and output
 # remain rooted while substring allocation may trigger collection. Preserve
 # empty segments, multi-byte delimiters, and the empty-delimiter convention.
-To retained_text_split with output (List), value (Text), and delimiter (Text) returning Number.
+To retained_text_split with output (List), value (Any), and delimiter (Text) returning Number.
 If output is 0 or the length of output is not 0, give back -1.
 If str_to_ptr(value) is 0 or str_to_ptr(delimiter) is 0, give back 0.
-Let width be the length of delimiter.
+Let width be string_length(delimiter).
 If width is 0.
 Let added be append_list(output, value).
 Give back 1.
 Done.
-Let size be the length of value.
+Let size be string_length(value).
 Let start be 0.
 Let cursor be 0.
 Repeat while cursor + width is at most size.

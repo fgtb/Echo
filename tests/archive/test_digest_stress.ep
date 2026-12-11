@@ -57,7 +57,7 @@ Repeat while field is less than 7.
 Let added be append_list(copy, ptr_to_str(the item (field) of row) joined with "").
 Increase field by 1.
 Done.
-Spawn digest_stress_worker(copy, get_argument(3), rounds, completed).
+Spawn digest_stress_worker(echo_list_copy(copy), get_argument(3), rounds, completed).
 Increase index by 1.
 Done.
 Let failures be 0.

@@ -34,7 +34,7 @@ Give back 1.
 Done.
 Let listener be local_socket_listen(0).
 Let completed be channel.
-Spawn runner_fixture(listener, "retry-run:user", completed).
+Spawn runner_fixture(echo_list_copy(listener), "retry-run:user", completed).
 If web_worker_run(get_argument(1), "retry-run", "second-worker", "fixture", the item 2 of listener, 20, 4096) is not 0.
 Give back 1.
 Done.

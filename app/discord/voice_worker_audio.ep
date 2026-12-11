@@ -18,7 +18,7 @@ Done.
 
 # A queued player supplies its immutable claim and independently refreshed audio
 # proof. Existing native transport fixtures use the unqueued wrapper above.
-To discord_voice_worker_audio_tick_scoped with journal (Number), reader (Number), database (Number), worker (List), player (List), now (Number), wall_ms (Number), consented (Number), claim (List), and audio_proof (List) returning Text.
+To discord_voice_worker_audio_tick_scoped with journal (Number), reader (Number), database (Number), worker (List), player (List), now (Number), wall_ms (Number), consented (Number), claim (Any), and audio_proof (Any) returning Text.
 If worker is 0 or the length of worker is not 11 or the item 10 of worker is not 0.
 Give back discord_voice_worker_audio_close(journal, worker, player, "voice-worker-closed").
 Done.

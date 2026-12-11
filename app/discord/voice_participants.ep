@@ -10,7 +10,7 @@ Change ids to [guild, channel_id, bot].
 If discord_dave_users_valid(ids) is 0 or generation is less than 1, give back 0.
 Let rows be an empty list.
 Let state be an empty list.
-Change state to [guild, channel_id, bot, generation, rows, 1, 0].
+Change state to [echo_any(guild), echo_any(channel_id), echo_any(bot), echo_any(generation), echo_any(rows), echo_any(1), echo_any(0)].
 Give back state.
 Done.
 
@@ -36,7 +36,7 @@ Done.
 If not (guild is archive_list_text(state, 0)), give back "other-guild".
 Let ids be an empty list.
 Change ids to [user].
-If the length of channel_id is greater than 0.
+If string_length(channel_id) is greater than 0.
 Let added be append_list(ids, channel_id).
 Done.
 If discord_dave_users_valid(ids) is 0, give back "invalid-participant".
@@ -46,14 +46,14 @@ If user is bot and not (channel_id is target).
 Let invalidated be discord_voice_participants_invalidate(state).
 Give back "bot-left-channel".
 Done.
-If channel_id is target and (the length of session is less than 1 or the length of session is greater than 4096).
+If channel_id is target and (string_length(session) is less than 1 or string_length(session) is greater than 4096).
 Give back "invalid-participant-session".
 Done.
 Let rows be the item 4 of state.
 Let replacement be an empty list.
 Let found be 0.
 Let changed_membership be 0.
-For each value in rows.
+For each value in echo_list(rows).
 Let row be value.
 If archive_list_text(row, 0) is user.
 Change found to 1.
@@ -62,7 +62,7 @@ If archive_list_text(row, 1) is session.
 Let added be append_list(replacement, row).
 Otherwise.
 Let updated be an empty list.
-Change updated to [user, session, 0].
+Change updated to [echo_any(user), echo_any(session), echo_any(0)].
 Let added be append_list(replacement, updated).
 Change changed_membership to 1.
 Done.
@@ -75,7 +75,7 @@ Let invalidated be discord_voice_participants_invalidate(state).
 Give back "participant-capacity-exceeded".
 Done.
 Let updated be an empty list.
-Change updated to [user, session, 0].
+Change updated to [echo_any(user), echo_any(session), echo_any(0)].
 Let added be append_list(replacement, updated).
 Change changed_membership to 1.
 Done.
@@ -100,7 +100,7 @@ Done.
 Let rows be the item 4 of state.
 Let target be an empty list.
 Change target to 0.
-For each value in rows.
+For each value in echo_list(rows).
 Let row be value.
 If archive_list_text(row, 0) is user, change target to row.
 Otherwise if the item 2 of row is ssrc.
@@ -121,7 +121,7 @@ If discord_voice_participants_valid(state, generation) is 0 or ssrc is less than
 Give back "".
 Done.
 Let rows be the item 4 of state.
-For each value in rows.
+For each value in echo_list(rows).
 Let row be value.
 If the item 2 of row is ssrc, give back archive_list_text(row, 0).
 Done.
@@ -135,7 +135,7 @@ If discord_voice_participants_valid(state, generation) is 0, give back 0.
 Let rows be the item 4 of state.
 Let roster be an empty list.
 Let bot_present be 0.
-For each value in rows.
+For each value in echo_list(rows).
 Let row be value.
 Let user be archive_list_text(row, 0).
 Let added be append_list(roster, user).
@@ -159,9 +159,9 @@ Give back 0.
 Done.
 Increase index by 1.
 Done.
-For each value in the item 4 of fresh.
+For each value in echo_list(the item 4 of fresh).
 Let row be value.
-For each previous in the item 4 of prior.
+For each previous in echo_list(the item 4 of prior).
 If archive_list_text(row, 0) is archive_list_text(previous, 0) and archive_list_text(row, 1) is archive_list_text(previous, 1) and the item 2 of previous is greater than 0.
 If not (discord_voice_participants_ssrc(fresh, generation, archive_list_text(row, 0), the item 2 of previous) is "audio-identity-mapped").
 Give back 0.

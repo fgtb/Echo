@@ -23,14 +23,14 @@ Done.
 To discord_post_filename with original (Text) returning Text.
 Let result be "".
 Let offset be 0.
-Repeat while offset is less than the length of original and offset is less than 200.
+Repeat while offset is less than string_length(original) and offset is less than 200.
 Let byte be char_at(original, offset).
 If byte is at least 48 and byte is at most 57 or byte is at least 65 and byte is at most 90 or byte is at least 97 and byte is at most 122 or byte is 45 or byte is 95 or byte is 46.
 Change result to result joined with substring(original, offset, 1).
 Otherwise, change result to result joined with "_".
 Increase offset by 1.
 Done.
-If the length of result is 0 or result is "." or result is "..".
+If string_length(result) is 0 or result is "." or result is "..".
 Give back "Echo-file.bin".
 Done.
 Give back result.

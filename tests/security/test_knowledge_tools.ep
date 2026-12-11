@@ -11,7 +11,7 @@ Let delta be "{\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0
 Change delta to delta joined with (",\"function\":{\"name\":" joined with provider_quote(name)).
 Change delta to delta joined with (",\"arguments\":" joined with (provider_quote(arguments) joined with "}}]},\"finish_reason\":\"tool_calls\"}]}")).
 Let completed be channel.
-Spawn generation_fixture(listener, delta, completed).
+Spawn generation_fixture(echo_list_copy(listener), delta, completed).
 Let body be session_request_body_owned(database, run, "fixture", agent_run_messages(database, run)).
 If (body contains "memory_record") is 0 or provider_json_tokens(body) is 0.
 Give back 2.
@@ -43,7 +43,7 @@ If knowledge_fixture_call(database, "knowledge-run", "record-request", "record",
 Give back 4.
 Done.
 Let result be history_collect_one(archive_prepare(database, "SELECT json_extract(e.payload,'$.result.status'),json_extract(e.payload,'$.result.identity') FROM echo_tool_calls t JOIN echo_events e ON e.event=t.result_event WHERE t.call_id='record' AND t.state='observed';")).
-If not (archive_list_text(result, 1) is "recorded") or the length of archive_list_text(result, 2) is not 64.
+If not (archive_list_text(result, 1) is "recorded") or string_length(archive_list_text(result, 2)) is not 64.
 Say archive_list_text(result, 1).
 Give back 5.
 Done.
