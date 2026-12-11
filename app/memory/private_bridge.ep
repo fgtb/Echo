@@ -11,6 +11,8 @@ If external_scope_run_is_local(database, run) is 0, give back "".
 If run_authority_allows(database, run, "user") is 0, give back "".
 Let principal be memory_archive_principal(database, run).
 If string_length(principal) is greater than 0, give back principal.
+Let dm_tables be history_collect_one(archive_prepare(database, "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('echo_run_authority','echo_group_sessions','echo_groups','echo_group_audiences');")).
+If not (archive_list_text(dm_tables, 0) is "found") or not (archive_list_text(dm_tables, 1) is "4"), give back "".
 Let row be history_collect_one(checkpoint_prepare(database, "SELECT a.principal FROM echo_run_authority a JOIN echo_runs r ON r.run=a.run JOIN echo_group_sessions s ON s.session=r.session JOIN echo_groups g ON g.identity=s.group_id WHERE a.run=?1 AND g.platform='discord' AND g.server LIKE 'dm:%' AND g.creator=a.principal AND g.origin LIKE 'silo:user-in-channel:%' AND (SELECT COUNT(*) FROM echo_group_audiences m WHERE m.group_id=s.group_id AND m.revision=s.revision)=1 AND EXISTS(SELECT 1 FROM echo_group_audiences m WHERE m.group_id=s.group_id AND m.revision=s.revision AND m.principal=a.principal);", [run])).
 If not (archive_list_text(row, 0) is "found"), give back "".
 Give back archive_list_text(row, 1).

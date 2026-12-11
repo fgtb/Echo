@@ -106,7 +106,13 @@ Let prepare_started be ep_time_now_ms().
 Let prepared be memory_semantic_prepare_query(database, run).
 Let prepare_ms be ep_time_now_ms() - prepare_started.
 If prepared is not 0.
-Let diagnostic be archive_append(database, archive_list_text(agent_run_read(database, run), 0), run joined with ":semantic-retrieval-unavailable", "memory_retrieval_status", "Semantic query preparation failed; stage code=" joined with int_to_string(prepared), "unix-ms:" joined with int_to_string(ep_time_now_ms())).
+Let status_event be run joined with ":semantic-retrieval-unavailable".
+Let status_arguments be an empty list.
+Let status_added be append_list(status_arguments, status_event).
+Let status_existing be history_collect_one(checkpoint_prepare(database, "SELECT 1 FROM echo_events WHERE event=?1;", status_arguments)).
+If archive_list_text(status_existing, 0) is "end".
+Let diagnostic be archive_append(database, archive_list_text(agent_run_read(database, run), 0), status_event, "memory_retrieval_status", "Semantic query preparation failed; stage code=" joined with int_to_string(prepared), "unix-ms:" joined with int_to_string(ep_time_now_ms())).
+Done.
 Done.
 If discord_memory_prepare_snapshot(database, run, access_snapshot) is not 0.
 Give back 1.
