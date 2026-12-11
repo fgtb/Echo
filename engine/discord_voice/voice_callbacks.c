@@ -31,13 +31,46 @@ typedef void (*voice_sink)(int, const char *, int, const char *);
 typedef void (*voice_sink_setter)(voice_sink);
 static pthread_mutex_t sink_lock = PTHREAD_MUTEX_INITIALIZER;
 static voice_sink_setter sink_setter;
+static voice_sink_setter sink_active_setter;
 static unsigned sink_users;
+static int sink_transitioning;
+
+static void echo_voice_reconcile_locked(void) {
+    if (sink_transitioning) {
+        pthread_mutex_unlock(&sink_lock);
+        return;
+    }
+    sink_transitioning = 1;
+    for (;;) {
+        voice_sink_setter desired = (sink_users > 0) ? sink_setter : NULL;
+        if (desired == sink_active_setter) {
+            break;
+        }
+        voice_sink_setter to_call = desired ? desired : sink_active_setter;
+        voice_sink arg = desired ? echo_voice_log_sink : NULL;
+        sink_active_setter = desired;
+        if (desired == NULL && sink_users == 0) {
+            sink_setter = NULL;
+        }
+        pthread_mutex_unlock(&sink_lock);
+        if (to_call) {
+            to_call(arg);
+        }
+        pthread_mutex_lock(&sink_lock);
+    }
+    if (sink_users == 0 && sink_active_setter == NULL) {
+        sink_setter = NULL;
+    }
+    sink_transitioning = 0;
+    pthread_mutex_unlock(&sink_lock);
+}
 
 int echo_voice_logging_hold(void *function) {
     if (!function) return 0;
     pthread_mutex_lock(&sink_lock);
     voice_sink_setter setter = (voice_sink_setter)function;
-    if (sink_users > 0 && sink_setter != setter) {
+    voice_sink_setter current = sink_setter ? sink_setter : sink_active_setter;
+    if ((sink_users > 0 || current != NULL) && current != setter) {
         pthread_mutex_unlock(&sink_lock);
         return 0;
     }
@@ -45,27 +78,18 @@ int echo_voice_logging_hold(void *function) {
         pthread_mutex_unlock(&sink_lock);
         return 0;
     }
-    int install = (sink_users == 0);
     sink_setter = setter;
     ++sink_users;
-    if (install) {
-        setter(echo_voice_log_sink);
-    }
-    pthread_mutex_unlock(&sink_lock);
+    echo_voice_reconcile_locked();
     return 1;
 }
 
 void echo_voice_logging_drop(void) {
     pthread_mutex_lock(&sink_lock);
-    if (sink_users > 0) {
-        --sink_users;
-        if (sink_users == 0) {
-            voice_sink_setter to_clear = sink_setter;
-            sink_setter = NULL;
-            if (to_clear) {
-                to_clear(NULL);
-            }
-        }
+    if (sink_users == 0) {
+        pthread_mutex_unlock(&sink_lock);
+        return;
     }
-    pthread_mutex_unlock(&sink_lock);
+    --sink_users;
+    echo_voice_reconcile_locked();
 }

@@ -159,17 +159,17 @@ def private_bytes(path,data):
   if os.path.exists(tmp):os.unlink(tmp)
 
 def validate_receipt_path(receipt):
- if not isinstance(receipt,str) or not receipt:fail('Invalid owner-pin receipt path')
+ if not isinstance(receipt,str) or not receipt or '\x00' in receipt:fail('Invalid owner-pin receipt path')
  rp=P(receipt)
  if not rp.is_absolute() or '..' in rp.parts:fail('Invalid owner-pin receipt path')
  work=HOME/'work'
  if work.is_symlink() or not work.is_dir():fail('Invalid owner-pin work directory')
  work_real=work.resolve()
  if rp.parent==work or rp.parent.resolve()==work_real:
-  if rp.is_symlink():fail('Invalid owner-pin receipt path')
+  if rp.parent.is_symlink() or rp.is_symlink() or rp.is_dir():fail('Invalid owner-pin receipt path')
   return rp
  if rp.parent.parent==work or rp.parent.parent.resolve()==work_real:
-  if rp.parent.is_symlink() or not rp.parent.is_dir() or rp.is_symlink():fail('Invalid owner-pin receipt path')
+  if rp.parent.is_symlink() or not rp.parent.is_dir() or rp.is_symlink() or rp.is_dir():fail('Invalid owner-pin receipt path')
   if rp.name!='owner-pin-update.json':fail('Invalid owner-pin receipt path')
   return rp
  fail('Owner-pin receipt path escapes work directory')
@@ -370,7 +370,7 @@ def main():
     try:
      decision=regular_at(stage_fd,'decision.json',max_bytes=4095)
      item=json.loads(decision)
-     if item.get('decision') in ('proceed','abort'):publish(control,'decision.json',decision)
+     if isinstance(item,dict) and item.get('decision') in ('proceed','abort'):publish(control,'decision.json',decision)
     except (FileNotFoundError,ValueError,RuntimeError):pass
     time.sleep(.1)
    if (control/'progress.json').exists():publish_at(stage_fd,'progress.json',(control/'progress.json').read_bytes(),uid=uid,gid=gid)

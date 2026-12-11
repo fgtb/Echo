@@ -17,8 +17,10 @@ PACK = re.compile(r'pack-[0-9a-f]{40,64}\.(?:pack|idx|rev)')
 
 
 def path_allowed(value, paths):
-    return (isinstance(value, str) and value and not value.startswith(('/', ':'))
-            and '\x00' not in value and all(x not in ('.', '..') for x in value.split('/'))
+    return (isinstance(value, str) and bool(value) and not value.startswith(('/', ':'))
+            and '\\' not in value
+            and not any(ord(c) < 32 or ord(c) == 127 or c in '*?[' for c in value)
+            and all(x and x not in ('.', '..') for x in value.split('/'))
             and any(value == root or value.startswith(root + '/') for root in paths))
 
 
@@ -81,6 +83,10 @@ def build_view(view, gitdir, common, oid):
 
 def command(operation, args, paths):
     """Return explicit builtin argv and commit revisions requiring ancestry checks."""
+    if not isinstance(args, (list, tuple)) or not all(isinstance(x, str) for x in args):
+        raise ValueError('Invalid repository command arguments')
+    if not isinstance(paths, (list, tuple)) or not paths or not all(isinstance(x, str) and x for x in paths):
+        raise ValueError('Invalid repository source paths')
     before, selected = list(args), list(paths)
     if '--' in before:
         split = before.index('--')
@@ -88,6 +94,8 @@ def command(operation, args, paths):
         before = before[:split]
         if not all(path_allowed(x, paths) for x in selected):
             raise ValueError('Paths must be within the published source scope')
+    elif not all(path_allowed(x, paths) for x in selected):
+        raise ValueError('Paths must be within the published source scope')
     revisions = []
     if operation == 'status':
         if any(x not in ('--short', '-s', '--porcelain', '--porcelain=v1') for x in before):
@@ -100,13 +108,13 @@ def command(operation, args, paths):
             value = before[i]
             if REV.fullmatch(value):
                 revisions.append(value); options.append(value)
-            elif operation == 'diff' and (value in ('--cached', '--staged', '--stat', '--name-only', '--name-status', '--numstat') or re.fullmatch(r'--unified=\d+|-U\d+', value)):
+            elif operation == 'diff' and (value in ('--cached', '--staged', '--stat', '--name-only', '--name-status', '--numstat') or re.fullmatch(r'--unified=[0-9]+|-U[0-9]+', value)):
                 options.append(value)
             elif operation == 'log' and value in ('--oneline', '--stat', '--name-only', '--name-status'):
                 if value != '--oneline': options.append(value)
-            elif operation == 'log' and re.fullmatch(r'--max-count=\d+|-\d+', value):
+            elif operation == 'log' and re.fullmatch(r'--max-count=[0-9]+|-[0-9]+', value):
                 options.append(value)
-            elif operation == 'log' and value in ('-n', '--max-count') and i + 1 < len(before) and before[i + 1].isdigit():
+            elif operation == 'log' and value in ('-n', '--max-count') and i + 1 < len(before) and re.fullmatch(r'[0-9]+', before[i + 1]):
                 options += [value, before[i + 1]]; i += 1
             else:
                 raise ValueError('Unsupported source-read option; use diff/log revisions and source paths after --')

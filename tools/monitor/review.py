@@ -253,9 +253,15 @@ def recent_findings(archive, scope):
             ORDER BY e.sequence DESC LIMIT 4''',(scope,)).fetchall()
     summaries = []
     for (text,) in rows:
+        if not isinstance(text, str) or '\n' not in text:
+            continue
         try:
             prior = json.loads(text.split('\n',1)[1])
+            if not isinstance(prior, dict) or not isinstance(prior.get('findings'), list):
+                continue
             for finding in prior['findings'][:3]:
+                if not isinstance(finding, dict):
+                    continue
                 summaries.append({'title':str(finding['title'])[:160],
                                   'observation':str(finding['observation'])[:400]})
         except (ValueError,TypeError,KeyError,IndexError):
@@ -263,14 +269,16 @@ def recent_findings(archive, scope):
     return summaries
 
 
-def redact(value, secrets):
+def redact(value, secrets, _depth=0):
     """Credential scrubbing is separate from model-based issue assessment."""
+    if _depth > 64:
+        return '[TRUNCATED]'
     if isinstance(value, dict):
-        return {k: '[REDACTED]' if k.lower() in
-                {'password', 'passwd', 'api_key', 'access_token', 'auth_token', 'secret_key'}
-                else redact(v, secrets) for k, v in value.items()}
+        return {k: '[REDACTED]' if (isinstance(k, str) and k.lower() in
+                {'password', 'passwd', 'api_key', 'access_token', 'auth_token', 'secret_key'})
+                else redact(v, secrets, _depth + 1) for k, v in value.items()}
     if isinstance(value, list):
-        return [redact(v, secrets) for v in value]
+        return [redact(v, secrets, _depth + 1) for v in value]
     if not isinstance(value, str):
         return value
     for secret in secrets:
