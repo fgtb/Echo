@@ -61,7 +61,7 @@ def compile_and_run_ep(ep_source: str) -> subprocess.CompletedProcess[str]:
         raise RuntimeError("ERNOS_BIN not found")
 
     with tempfile.TemporaryDirectory(prefix="echo-p4-ep-") as tmp:
-        work = Path(tmp)
+        work = Path(os.path.realpath(tmp))
         for sub in ("stdlib", "runtime"):
             src = ERNOS_ROOT / sub
             if src.exists():

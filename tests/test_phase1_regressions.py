@@ -95,11 +95,6 @@ static int echo_test_fstat_shim(int fd, void *darwin_stat_buf) {
     return 0;
 }
 
-static long long echo_mock_sqlite3_neg_errcode(long long db) {
-    (void)db;
-    return (long long)0xFFFFFFFFULL; /* unsigned 32-bit -1 in w0, tests socket_signed_result sign-extension */
-}
-
 static void *echo_test_dlopen_impl(const char *p) {
     if (!p) return NULL;
     if (strcmp(p, "/usr/lib/libSystem.B.dylib") == 0) {
@@ -124,9 +119,6 @@ static void *echo_test_dlsym_impl(void *handle, const char *sym) {
     if (strcmp(sym, "openat") == 0) return (void *)&echo_test_openat_shim;
     if (strcmp(sym, "fstat") == 0) return (void *)&echo_test_fstat_shim;
     if (strcmp(sym, "ffi_prep_cif_var") == 0) return (void *)&echo_test_ffi_prep_cif_var;
-    if (getenv("ECHO_TEST_MOCK_NEG_ERRCODE") && strcmp(sym, "sqlite3_extended_errcode") == 0) {
-        return (void *)&echo_mock_sqlite3_neg_errcode;
-    }
     if (strcmp(sym, "CC_SHA256_Init") == 0) return (void *)&echo_cc_sha256_init;
     if (strcmp(sym, "CC_SHA256_Update") == 0) return (void *)&echo_cc_sha256_update;
     if (strcmp(sym, "CC_SHA256_Final") == 0) return (void *)&echo_cc_sha256_final;
@@ -148,7 +140,7 @@ def compile_and_run_ep(
         raise RuntimeError("ERNOS_BIN not found")
 
     with tempfile.TemporaryDirectory(prefix="echo-p1-ep-") as tmp:
-        work = Path(tmp)
+        work = Path(os.path.realpath(tmp))
         for sub in ("stdlib", "runtime", "app"):
             src = (ERNOS_ROOT / sub) if sub != "app" else (ROOT / "app")
             if src.exists():
@@ -335,9 +327,10 @@ class Phase1SecurityRegressions(unittest.TestCase):
 
     def test_seatbelt_sandbox_args_and_policy_confinement(self) -> None:
         with tempfile.TemporaryDirectory(prefix="echo-sb-") as tmp:
-            real_dir = Path(tmp) / "real_secret"
+            tmp_root = Path(os.path.realpath(tmp))
+            real_dir = tmp_root / "real_secret"
             real_dir.mkdir()
-            link_dir = Path(tmp) / "link_secret"
+            link_dir = tmp_root / "link_secret"
             link_dir.symlink_to(real_dir)
 
             res = compile_and_run_ep(
@@ -419,11 +412,12 @@ class Phase1SecurityRegressions(unittest.TestCase):
 
     def test_darwin_abi_sqlite_marshaling_and_diagnostics_nofollow(self) -> None:
         with tempfile.TemporaryDirectory(prefix="echo-abi-") as tmp:
-            real_file = Path(tmp) / "real.log"
+            tmp_root = Path(os.path.realpath(tmp))
+            real_file = tmp_root / "real.log"
             real_file.write_text("seed\n", encoding="utf-8")
-            sym_log = Path(tmp) / "sym.log"
+            sym_log = tmp_root / "sym.log"
             sym_log.symlink_to(real_file)
-            ok_log = Path(tmp) / "diag.log"
+            ok_log = tmp_root / "diag.log"
 
             res = compile_and_run_ep(
                 """
@@ -431,23 +425,35 @@ class Phase1SecurityRegressions(unittest.TestCase):
                 Use "app/transport/diagnostics".
 
                 To start returning Number.
-                # 32-bit 0xFFFFFFFF from sqlite3_extended_errcode must sign-extend to -1
-                Let code be archive_sqlite3_extended_errcode(1).
-                If code is not -1, give back 1.
+                # 1. 32-bit unsigned w0 return values sign-extend cleanly via socket_signed_result
+                If socket_signed_result(4294967295) is not -1, give back 1.
+                If socket_signed_result(2147483648) is not -2147483648, give back 2.
+                If socket_signed_result(2147483647) is not 2147483647, give back 3.
 
-                # Symlink diagnostic log must NOT be followed (O_NOFOLLOW)
+                # 2. archive_sqlite3_extended_errcode against a valid SQLite handle (portable on Darwin & Linux)
+                Let db be sql_open(":memory:").
+                If db is 0, give back 4.
+                If archive_sqlite3_extended_errcode(db) is not 0, give back 5.
+                If sql_execute(db, "CREATE TABLE t(id INTEGER PRIMARY KEY); INSERT INTO t VALUES(1);") is not 0, give back 6.
+                Let dup_rc be sql_execute(db, "INSERT INTO t VALUES(1);").
+                If dup_rc is 0, give back 7.
+                Let ext_code be archive_sqlite3_extended_errcode(db).
+                If ext_code is less than 1, give back 8.
+                Let cl be sql_close(db).
+
+                # 3. Symlink diagnostic log must NOT be followed (O_NOFOLLOW -> returns -1)
                 Let sym_rc be echo_diagnostic("SHOULD_NOT_WRITE", "id1", 0).
+                If sym_rc is not -1, give back 9.
                 Say "DIAG_SYM:" joined with int_to_string(sym_rc).
                 Give back 0.
                 Done.
                 """,
                 env_overrides={
                     "ECHO_TEST_DARWIN_SHIM_ARCH": "1",
-                    "ECHO_TEST_MOCK_NEG_ERRCODE": "1",
                     "ECHO_DIAGNOSTIC_LOG": str(sym_log),
                 },
             )
-            self.assertEqual(res.returncode, 0, res.stderr)
+            self.assertEqual(res.returncode, 0, res.stderr + res.stdout)
             self.assertEqual(real_file.read_text(encoding="utf-8"), "seed\n")
 
             res2 = compile_and_run_ep(
@@ -455,23 +461,25 @@ class Phase1SecurityRegressions(unittest.TestCase):
                 Use "app/transport/diagnostics".
                 To start returning Number.
                 Let rc be echo_diagnostic("CLEAN_DIAG_ENTRY", "id2", 42).
+                If rc is not 0, give back 1.
                 Give back 0.
                 Done.
                 """,
                 env_overrides={"ECHO_TEST_DARWIN_SHIM_ARCH": "1", "ECHO_DIAGNOSTIC_LOG": str(ok_log)},
             )
-            self.assertEqual(res2.returncode, 0, res2.stderr)
+            self.assertEqual(res2.returncode, 0, res2.stderr + res2.stdout)
             self.assertIn("CLEAN_DIAG_ENTRY", ok_log.read_text(encoding="utf-8"))
 
     def test_embodiment_and_archive_file_prefix_and_fifo_guards(self) -> None:
         with tempfile.TemporaryDirectory(prefix="echo-fifo-") as tmp:
-            fifo_path = Path(tmp) / "pipe.bin"
+            tmp_root = Path(os.path.realpath(tmp))
+            fifo_path = tmp_root / "pipe.bin"
             os.mkfifo(fifo_path)
-            reg_path = Path(tmp) / "ok.bin"
+            reg_path = tmp_root / "ok.bin"
             reg_path.write_bytes(b"hello")
-            hardlink_path = Path(tmp) / "hard.bin"
+            hardlink_path = tmp_root / "hard.bin"
             os.link(reg_path, hardlink_path)
-            single_path = Path(tmp) / "single.bin"
+            single_path = tmp_root / "single.bin"
             single_path.write_bytes(b"abc")
 
             res = compile_and_run_ep(
@@ -518,7 +526,7 @@ class Phase1SecurityRegressions(unittest.TestCase):
 
     def test_controller_post_origin_and_pairing_ttl_enforcement(self) -> None:
         with tempfile.TemporaryDirectory(prefix="echo-web-") as tmp:
-            db_path = Path(tmp) / "devices.sqlite"
+            db_path = Path(os.path.realpath(tmp)) / "devices.sqlite"
             res = compile_and_run_ep(
                 """
                 Use "app/web/devices".
@@ -674,20 +682,21 @@ class Phase1SecurityRegressions(unittest.TestCase):
         read_gguf = echo_stack.read_gguf_metadata
 
         with tempfile.TemporaryDirectory(prefix="echo-gguf-") as tmp:
+            tmp_root = Path(os.path.realpath(tmp))
             # 1. Truncated header mid-kv_count
-            trunc = Path(tmp) / "trunc.gguf"
+            trunc = tmp_root / "trunc.gguf"
             trunc.write_bytes(b"GGUF" + struct.pack("<I", 3) + struct.pack("<Q", 0) + b"\x01\x02")
             with self.assertRaises(ValueError):
                 read_gguf(trunc)
 
             # 2. Huge kv_count = 2**62 (must reject immediately via bound, never spin)
-            huge_kv = Path(tmp) / "huge_kv.gguf"
+            huge_kv = tmp_root / "huge_kv.gguf"
             huge_kv.write_bytes(b"GGUF" + struct.pack("<I", 3) + struct.pack("<QQ", 0, 1 << 62))
             with self.assertRaises(ValueError):
                 read_gguf(huge_kv)
 
             # 3. Huge string skip past EOF
-            huge_skip = Path(tmp) / "huge_skip.gguf"
+            huge_skip = tmp_root / "huge_skip.gguf"
             buf = io.BytesIO()
             buf.write(b"GGUF" + struct.pack("<I", 3) + struct.pack("<QQ", 0, 1))
             key = b"other.field"
@@ -699,7 +708,7 @@ class Phase1SecurityRegressions(unittest.TestCase):
                 read_gguf(huge_skip)
 
             # 4. Deeply nested array (> 4 levels)
-            deep_arr = Path(tmp) / "deep_arr.gguf"
+            deep_arr = tmp_root / "deep_arr.gguf"
             buf2 = io.BytesIO()
             buf2.write(b"GGUF" + struct.pack("<I", 3) + struct.pack("<QQ", 0, 1))
             buf2.write(struct.pack("<Q", len(key)) + key)
@@ -712,7 +721,7 @@ class Phase1SecurityRegressions(unittest.TestCase):
 
     def test_native_c_echo_awake_and_voice_callbacks_safety(self) -> None:
         with tempfile.TemporaryDirectory(prefix="echo-native-c-") as tmp:
-            work = Path(tmp)
+            work = Path(os.path.realpath(tmp))
 
             # 1. Test echo_awake.c logic under ASan+UBSan (mocking proc_listpids second-call -1 and INT_MAX)
             stubs = work / "stubs"

@@ -96,7 +96,7 @@ def compile_and_run_ep(ep_source: str, *, env_overrides: dict[str, str] | None =
         raise RuntimeError("ERNOS_BIN not found")
 
     with tempfile.TemporaryDirectory(prefix="echo-p3-ep-") as tmp:
-        work = Path(tmp)
+        work = Path(os.path.realpath(tmp))
         for sub in ("stdlib", "runtime"):
             src = ERNOS_ROOT / sub
             if src.exists():
@@ -382,7 +382,7 @@ class Phase3PropertyRegressions(unittest.TestCase):
         fr = load_module("tools/operations/echo_factory_reset.py", "echo_fr_p3")
 
         with tempfile.TemporaryDirectory(prefix="echo-p3-fr-") as tmp:
-            base = Path(tmp)
+            base = Path(os.path.realpath(tmp))
             src_db = base / "src.sqlite"
             dst_db = base / "dst.sqlite"
 

@@ -35,7 +35,7 @@ class Phase2FuzzRegressions(unittest.TestCase):
     def test_voice_callbacks_lock_order_and_reentrant_tsan(self) -> None:
         """Verify voice_callbacks.c never holds sink_lock across external setter callbacks."""
         with tempfile.TemporaryDirectory(prefix="echo-p2-vc-") as tmp:
-            work = Path(tmp)
+            work = Path(os.path.realpath(tmp))
             harness_c = work / "vc_tsan_regression.c"
             harness_c.write_text(
                 f'#include "{ROOT / "engine/discord_voice/voice_callbacks.c"}"\n'
@@ -157,7 +157,7 @@ class Phase2FuzzRegressions(unittest.TestCase):
         gid = os.getgid()
 
         with tempfile.TemporaryDirectory(prefix="echo-p2-dec-") as tmp:
-            base = Path(tmp)
+            base = Path(os.path.realpath(tmp))
             stage = base / "stage"
             control = base / "control"
             stage.mkdir(mode=0o700)
@@ -210,7 +210,7 @@ class Phase2FuzzRegressions(unittest.TestCase):
         admin = load_module("tools/operations/echo_owner_admin.py", "echo_owner_admin_p2_rcpt")
 
         with tempfile.TemporaryDirectory(prefix="echo-p2-rcpt-") as tmp:
-            home = Path(tmp)
+            home = Path(os.path.realpath(tmp))
             work = home / "work"
             work.mkdir(mode=0o700)
             admin.HOME = home
@@ -278,7 +278,7 @@ class Phase2FuzzRegressions(unittest.TestCase):
         review = load_module("app/monitor/review.py", "echo_review_p2")
 
         with tempfile.TemporaryDirectory(prefix="echo-p2-rev-") as tmp:
-            db_path = Path(tmp) / "archive.sqlite"
+            db_path = Path(os.path.realpath(tmp)) / "archive.sqlite"
             con = sqlite3.connect(db_path)
             con.execute(
                 "CREATE TABLE echo_events(sequence INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, payload TEXT);"
