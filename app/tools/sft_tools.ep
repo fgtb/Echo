@@ -87,10 +87,9 @@ Change tok_start to i.
 Done.
 If is_tok is 0 and tok_start is at least 0.
 Let tlen be i - tok_start.
-If tlen is greater than 48, change tlen to 48.
 If the length of out is less than 10 and tlen is greater than 0.
-Let tok be substring(raw, tok_start, tlen).
-If provider_valid_utf8(tok) is 1.
+Let tok be sft_utf8_prefix(substring(raw, tok_start, tlen), 48).
+If string_length(tok) is greater than 0 and provider_valid_utf8(tok) is 1.
 Let added be append_list(out, tok).
 Done.
 Done.
@@ -100,10 +99,9 @@ Increase i by 1.
 Done.
 If tok_start is at least 0.
 Let tlen be n - tok_start.
-If tlen is greater than 48, change tlen to 48.
 If the length of out is less than 10 and tlen is greater than 0.
-Let tok be substring(raw, tok_start, tlen).
-If provider_valid_utf8(tok) is 1.
+Let tok be sft_utf8_prefix(substring(raw, tok_start, tlen), 48).
+If string_length(tok) is greater than 0 and provider_valid_utf8(tok) is 1.
 Let added be append_list(out, tok).
 Done.
 Done.

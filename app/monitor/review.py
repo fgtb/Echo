@@ -274,15 +274,29 @@ def redact(value, secrets, _depth=0):
     if _depth > 64:
         return '[TRUNCATED]'
     if isinstance(value, dict):
-        return {k: '[REDACTED]' if (isinstance(k, str) and k.lower() in
-                {'password', 'passwd', 'api_key', 'access_token', 'auth_token', 'secret_key'})
-                else redact(v, secrets, _depth + 1) for k, v in value.items()}
+        out = {}
+        seq = 0
+        for k, v in value.items():
+            clean_k = redact(k, secrets, _depth + 1) if isinstance(k, str) else k
+            if clean_k in out and isinstance(clean_k, str):
+                seq += 1
+                clean_k = f'{clean_k}_{seq}'
+            if isinstance(k, str) and k.lower() in {'password', 'passwd', 'api_key', 'access_token', 'auth_token', 'secret_key'}:
+                out[clean_k] = '[REDACTED]'
+            else:
+                out[clean_k] = redact(v, secrets, _depth + 1)
+        return out
     if isinstance(value, list):
         return [redact(v, secrets, _depth + 1) for v in value]
     if not isinstance(value, str):
         return value
     for secret in secrets:
+        if not secret:
+            continue
         value = value.replace(secret, '[REDACTED]')
+        escaped = json.dumps(secret)[1:-1]
+        if escaped != secret:
+            value = value.replace(escaped, '[REDACTED]')
     value = re.sub(r'(?i)(Bearer|Basic)\s+[A-Za-z0-9_./+=-]{12,}', '[REDACTED]', value)
     value = re.sub(r'(?i)(api[_-]?key|access[_-]?token|auth[_-]?token|password|passwd|secret[_-]?key)\s*[=:]\s*["\']?[^\s"\',;<>]+', '[REDACTED]', value)
     value = re.sub(r'<__media(?:_[A-Za-z0-9_]+)?__>', '[MEDIA_MARKER]', value)

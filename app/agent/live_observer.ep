@@ -343,8 +343,7 @@ Increase obj_idx by 1.
 Let tokens be provider_json_tokens(candidate).
 If tokens is 0 or not (provider_kind(tokens, 0) is "{"), skip.
 If provider_unique_objects(tokens) is 0.
-If candidate contains "\"verdict\"", give back ["parse-error", "", "", "", "", ""].
-Skip.
+Give back ["parse-error", "", "", "", "", ""].
 Done.
 Let vf be provider_member(tokens, 0, "verdict").
 If vf is -2, give back ["parse-error", "", "", "", "", ""].
@@ -613,8 +612,7 @@ Increase obj_idx by 1.
 Let tokens be provider_json_tokens(candidate).
 If tokens is 0 or not (provider_kind(tokens, 0) is "{"), skip.
 If provider_unique_objects(tokens) is 0.
-If candidate contains "\"verdict\"", give back ["parse-error", "DENIED", "", ""].
-Skip.
+Give back ["parse-error", "DENIED", "", ""].
 Done.
 Let vf be provider_member(tokens, 0, "verdict").
 If vf is -2, give back ["parse-error", "DENIED", "", ""].
@@ -1424,8 +1422,7 @@ Increase obj_idx by 1.
 Let tokens be provider_json_tokens(candidate).
 If tokens is 0 or not (provider_kind(tokens, 0) is "{"), skip.
 If provider_unique_objects(tokens) is 0.
-If candidate contains "\"effort\"", give back ["parse-error", "low", "parse-error"].
-Skip.
+Give back ["parse-error", "low", "parse-error"].
 Done.
 Let ef be provider_member(tokens, 0, "effort").
 If ef is -2, give back ["parse-error", "low", "parse-error"].

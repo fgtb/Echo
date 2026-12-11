@@ -221,11 +221,23 @@ def extract_clean_db_seed(src_db: pathlib.Path, mode: str) -> dict:
     con = sqlite3.connect(f"file:{src_db}?mode=ro&immutable=1", uri=True)
     try:
         cur = con.cursor()
-        tables = cur.execute(
+        all_tables = cur.execute(
             "SELECT name, sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND sql IS NOT NULL ORDER BY rowid"
         ).fetchall()
+        vtab_names = {
+            name for name, sql in all_tables
+            if re.match(r"^\s*CREATE\s+VIRTUAL\s+TABLE\b", sql, re.IGNORECASE)
+        }
+        shadow_suffixes = ("_data", "_idx", "_content", "_docsize", "_config", "_node", "_parent", "_rowid")
+        tables = [
+            (name, sql) for name, sql in all_tables
+            if not any(name == f"{vt}{suf}" for vt in vtab_names for suf in shadow_suffixes)
+        ]
         indexes = cur.execute(
             "SELECT name, sql FROM sqlite_master WHERE type='index' AND sql IS NOT NULL ORDER BY rowid"
+        ).fetchall()
+        views = cur.execute(
+            "SELECT name, sql FROM sqlite_master WHERE type='view' AND sql IS NOT NULL ORDER BY rowid"
         ).fetchall()
         triggers = cur.execute(
             "SELECT name, sql FROM sqlite_master WHERE type='trigger' AND sql IS NOT NULL ORDER BY rowid"
@@ -233,6 +245,8 @@ def extract_clean_db_seed(src_db: pathlib.Path, mode: str) -> dict:
 
         seed_rows = {}
         for tname, _ in tables:
+            if tname in vtab_names:
+                continue
             keep = False
             if mode == "journal":
                 if tname in JOURNAL_INFRA_EXACT or tname.endswith("_command_bindings"):
@@ -250,7 +264,7 @@ def extract_clean_db_seed(src_db: pathlib.Path, mode: str) -> dict:
                     _validate_sql_ident(c, "column name")
                 rows = cur.execute(f'SELECT * FROM "{tname}"').fetchall()
                 seed_rows[tname] = {"columns": cols, "rows": rows}
-        return {"tables": tables, "indexes": indexes, "triggers": triggers, "seed_rows": seed_rows}
+        return {"tables": tables, "indexes": indexes, "views": views, "triggers": triggers, "seed_rows": seed_rows}
     finally:
         con.close()
 
@@ -282,15 +296,20 @@ def rebuild_clean_db(dst_db: pathlib.Path, seed: dict):
             con.executemany(f'INSERT INTO "{tname}" ({col_list}) VALUES ({placeholders})', rows)
         for _, sql in seed["indexes"]:
             con.execute(sql)
+        for _, sql in seed.get("views", ()):
+            con.execute(sql)
         for _, sql in seed["triggers"]:
             con.execute(sql)
         con.commit()
         con.execute("PRAGMA wal_checkpoint(TRUNCATE);")
         con.execute("PRAGMA foreign_keys=ON;")
-        # Integrity check
+        # Integrity & foreign-key checks
         chk = con.execute("PRAGMA integrity_check;").fetchone()
         if not chk or chk[0] != "ok":
             raise RuntimeError(f"Fresh DB integrity check failed for {dst_db}: {chk}")
+        fk_errs = con.execute("PRAGMA foreign_key_check;").fetchall()
+        if fk_errs:
+            raise RuntimeError(f"Fresh DB foreign key check failed for {dst_db}: {fk_errs[:3]}")
     finally:
         con.close()
     os.chmod(dst_db, 0o600)
