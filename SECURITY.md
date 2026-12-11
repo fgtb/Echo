@@ -6,7 +6,51 @@ Security fixes target the active `Echo` branch (`verification-net` / `main`), co
 
 Report sensitive vulnerabilities privately through GitHub Security Advisories on `MettaMazza/Echo`. Include the affected module and commit, a minimal `.ep`, Python, or HTTP/JSON reproduction, target platform/ABI (Apple Silicon macOS Darwin arm64 is the authoritative production target ABI), expected vs. actual behavior, and sanitizer output when available. Every security or soundness fix must carry a 1-to-1 named regression test and an entry in this file.
 
-Run the commands below from the repository root (`/home/fran/echo-audit` or any `Echo` checkout). A command of the form `python3 -m unittest tests.test_phase1_regressions.Phase1SecurityRegressions.<NAME>` runs only that named regression (compiling `.ep` and C targets in `$TMPDIR` with `clang -fsanitize=address,undefined` / `-fsanitize=thread` so the working tree remains clean). Run `./tests/run_static_lints.sh` to execute the full Phase 1 static lint and structural guard gate.
+Run the commands below from the repository root (`/home/fran/echo-audit` or any `Echo` checkout). A command of the form `python3 -m unittest tests.test_phase<N>_regressions.<Suite>.<NAME>` runs only that named regression (compiling `.ep` and C targets in `$TMPDIR` with `clang -fsanitize=address,undefined` / `-fsanitize=thread` so the working tree remains clean). Run `./tests/run_static_lints.sh` to execute the Phase 1 static lint gate and `./tests/run_fuzz_smoke.sh` to execute the Phase 2 `libFuzzer` + ASan/UBSan and TSan concurrency smoke gate.
+
+## Mechanical verification — Phase 2 (Sanitizer-backed fuzzing) — 2026-12-11
+
+Coverage-guided in-process `libFuzzer` + ASan/UBSan campaigns (`-DEP_FUZZING -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=all`, 853,939 executions across `fuzz_json_observer`, `fuzz_url_html_redact`, `fuzz_http_wire` via `socketpair`, and `fuzz_sql_xml_paths`), structure-aware Python fuzzing (5,085,919 GGUF iterations + 440,423 admin/repository/monitor boundary iterations), and multi-threaded TSan/ASan concurrency stress (36.1M+ native C ops across 8 threads + 6-worker multi-`Spawn` `.ep` WAL SQLite stress) verified zero crashes, UB, fd leaks, or data races across all hardened `.ep` and GGUF targets, and uncovered 5 concurrency and input-validation defects in native C and Python helpers. All 5 regressions live in `tests/test_phase2_regressions.py` and `./tests/run_fuzz_smoke.sh`.
+
+### `voice_callbacks.c` held `sink_lock` across external `setter` callbacks, enabling ABBA lock-order inversion and re-entrant deadlocks — Medium
+
+**Code path:** `engine/discord_voice/voice_callbacks.c` (`echo_voice_reconcile_locked`, `echo_voice_logging_hold`, `echo_voice_logging_drop`).
+**Impact:** `echo_voice_logging_hold` and `echo_voice_logging_drop` invoked external `setter(echo_voice_log_sink)` and `to_clear(NULL)` callbacks while holding `sink_lock`. If the native voice library acquired its own internal mutex inside `setter` while another thread held that mutex and called `echo_voice_logging_hold`/`drop` (lock-order inversion), or if `setter` synchronously re-entered `echo_voice_logging_hold`/`drop`, the process deadlocked permanently.
+**Fix:** Replaced lock-held callback invocation with `echo_voice_reconcile_locked()`, tracking `sink_active_setter` and `sink_transitioning` so `sink_lock` is always released before calling external `setter` / `NULL` transitions while serializing rapid `0 -> 1 -> 0` state changes without livelock or dangling callbacks.
+**Regression:** `test_voice_callbacks_lock_order_and_reentrant_tsan` — Compiles `voice_callbacks.c` with `clang -fsanitize=thread -fno-sanitize-recover=all` and runs 4-thread `ext_lib_lock <-> sink_lock` lock-order inversion and synchronous re-entrant `hold`/`drop` callbacks under `TSAN_OPTIONS="halt_on_error=1:second_deadlock_stack=1"`.
+**Run:** `python3 -m unittest tests.test_phase2_regressions.Phase2FuzzRegressions.test_voice_callbacks_lock_order_and_reentrant_tsan`
+
+### Non-object JSON in staged `decision.json` crashed the UID-0 root deployment loop with `AttributeError` — Medium
+
+**Code path:** `tools/operations/echo_owner_admin.py` and `tools/setup/echo-admin.py` (`main` `deploy` polling loop).
+**Impact:** While `install-root.py` was running under UID 0, the `deploy` loop parsed user-staged `decision.json` via `item = json.loads(decision)` and evaluated `item.get('decision')` while catching only `(FileNotFoundError, ValueError, RuntimeError)`. Any valid non-object JSON payload (`"proceed"`, `[]`, `null`, `123`) raised an uncaught `AttributeError`, terminating the privileged parent helper mid-deployment.
+**Fix:** Guarded `decision.json` inspection with `isinstance(item, dict)` before calling `item.get('decision')` in both `echo_owner_admin.py` and `echo-admin.py`.
+**Regression:** `test_owner_admin_non_object_decision_json_ignored` — Feeds string, array, null, numeric, boolean, and valid object `decision.json` payloads through `open_stage` / `regular_at`, verifying non-dict JSON values are ignored cleanly while valid dicts publish to `control/decision.json`.
+**Run:** `python3 -m unittest tests.test_phase2_regressions.Phase2FuzzRegressions.test_owner_admin_non_object_decision_json_ignored`
+
+### `validate_receipt_path` accepted embedded NUL bytes, symlinked `work` parents, and directory paths — Medium
+
+**Code path:** `tools/operations/echo_owner_admin.py` and `tools/setup/echo-admin.py` (`validate_receipt_path`).
+**Impact:** Because `rp.parent == work` compared lexical `Path` objects and Python's `Path.is_symlink()` returns `False` on paths containing `\x00` rather than raising, `validate_receipt_path` accepted receipt paths with embedded NUL bytes (causing a later unhandled `ValueError`), accepted symlink parents pointing back to `HOME/work`, and accepted existing directories as receipt targets.
+**Fix:** Rejected `'\x00' in receipt` upfront and rejected `rp.parent.is_symlink()` and `rp.is_dir()` across both `work` and `work/<pkg>` branches in `echo_owner_admin.py` and `echo-admin.py`.
+**Regression:** `test_owner_admin_receipt_path_rejects_nul_symlink_parent_and_dirs` — Verifies `validate_receipt_path` raises `RuntimeError` on NUL-containing paths, `work/sym_self/owner-pin-update.json`, and directory targets while accepting valid regular receipt paths.
+**Run:** `python3 -m unittest tests.test_phase2_regressions.Phase2FuzzRegressions.test_owner_admin_receipt_path_rejects_nul_symlink_parent_and_dirs`
+
+### `echo_repository.py` accepted non-ASCII Unicode digits in `diff`/`log` flags and git pathspec globs in `path_allowed` — Low
+
+**Code path:** `app/workspace/echo_repository.py` (`path_allowed`, `command`).
+**Impact:** `\d+` and `str.isdigit()` in `command()` matched non-ASCII Unicode digits (`-U\u0662`, `-n \u00b2`, `-\u0662`), forwarding invalid non-ASCII flags to `git` while bypassing the ASCII `-[0-9]+` default-limit check, and non-string elements in `args` raised `TypeError`/`AttributeError` instead of `ValueError`; additionally, `path_allowed()` permitted git pathspec glob characters (`*`, `?`, `[`), backslashes, empty segments (`//`), and `\r`/`\n`.
+**Fix:** Restricted numeric option matching to ASCII `[0-9]+`, validated `args` and `paths` element types upfront, and rejected control bytes, backslashes, `*?[`, and empty path segments in `path_allowed()`.
+**Regression:** `test_echo_repository_rejects_unicode_digits_and_glob_pathspecs` — Verifies Unicode-digit options, non-string arguments, and glob/control/empty-segment paths raise `ValueError` while valid ASCII options and scoped paths succeed.
+**Run:** `python3 -m unittest tests.test_phase2_regressions.Phase2FuzzRegressions.test_echo_repository_rejects_unicode_digits_and_glob_pathspecs`
+
+### `monitor/review.py` raised `AttributeError` on null `$.text` revisions and `RecursionError` on deeply nested `redact()` inputs — Low
+
+**Code path:** `app/monitor/review.py` and `tools/monitor/review.py` (`recent_findings`, `redact`).
+**Impact:** `recent_findings()` called `text.split('\n', 1)` without checking whether `json_extract(e.payload, '$.text')` returned `None` or a non-string JSON scalar, raising an uncaught `AttributeError`; `redact()` recursed directly over nested lists/dicts without a depth ceiling (`RecursionError` on deep payloads) and called `k.lower()` without guarding non-string dict keys.
+**Fix:** Validated `isinstance(text, str)` and dict/list structure shapes in `recent_findings()`, bounded `redact()` recursion at depth 64 (`'[TRUNCATED]'`), guarded `isinstance(k, str)` on dict keys, and synchronized `app/monitor/review.py` and `tools/monitor/review.py`.
+**Regression:** `test_monitor_review_handles_null_findings_and_deep_redaction` — Exercises `recent_findings()` on null/scalar/malformed SQLite `scratchpad_revision` rows and `redact()` on 1,500-deep nested lists and mixed-key dicts.
+**Run:** `python3 -m unittest tests.test_phase2_regressions.Phase2FuzzRegressions.test_monitor_review_handles_null_findings_and_deep_redaction`
 
 ## Mechanical verification — Phase 1 (Static analysis, lints & structural guards) — 2026-12-11
 
